@@ -120,7 +120,7 @@ catch (IOException exception)
 }
 
 static string NormalizeFingerprint(string value) =>
-    new(value.Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
+    new string(value.Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
 
 sealed record PairRequest(
     string Type,
