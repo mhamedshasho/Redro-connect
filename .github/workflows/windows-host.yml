@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - remote-desktop-foundation
+      - remote-input-foundation
     paths:
       - "windows/**"
       - "tests/**"
