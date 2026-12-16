@@ -9,6 +9,10 @@ on:
       - "windows/**"
       - ".github/workflows/windows-host.yml"
 
+concurrency:
+  group: redro-connect-windows-host-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
