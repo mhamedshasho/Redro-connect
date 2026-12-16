@@ -14,23 +14,33 @@ It is a standalone product. It is not Redro Forge and has no AI features.
 - Separate view-only and interactive-control permissions.
 - Encrypted session transport and immediate host-side disconnect/revoke controls.
 
-## Important implementation boundary
+## Current development branch
+
+The remote desktop rebuild is in `remote-desktop-foundation`.
+
+Implemented:
+- Native .NET 8 WPF Windows host shell.
+- Cryptographically generated, short-lived pairing preview codes.
+- Manual code revocation and automatic expiry.
+- Redro Connect mobile-friendly web client shell.
+- Separate view-only and remote-control request selection.
+- Explicit disclosure that the signaling service is not available in this preview.
+- Windows x64 build and publish workflow.
+
+Not implemented yet:
+- Network signaling and authenticated pairing.
+- Real screen capture or streaming.
+- Android live screen viewer.
+- Remote input transport.
+- Installer or Android APK.
+
+The pairing code shown by the current Windows host is a local preview only. It cannot be used to connect another device yet.
+
+## Architecture
 
 A web page or PWA alone cannot provide reliable full-desktop capture and system-wide input control. Redro Connect therefore requires a native Windows host component alongside its client interface.
 
-## Development status
-
-The current default branch contains an earlier peer-to-peer messaging prototype. It is not an AnyDesk-like remote desktop application yet.
-
-The remote desktop rebuild is beginning on the `remote-desktop-foundation` branch. See [the architecture and milestone plan](docs/REMOTE-DESKTOP-ARCHITECTURE.md).
-
-## Initial delivery plan
-
-1. Windows host foundation and explicit session approval.
-2. Android view-only client.
-3. Permission-gated mouse and keyboard control.
-4. Windows-to-Windows client.
-5. Network connectivity, packaging, and security hardening.
+See [the architecture and milestone plan](docs/REMOTE-DESKTOP-ARCHITECTURE.md).
 
 ## Security principles
 
@@ -40,4 +50,3 @@ The remote desktop rebuild is beginning on the `remote-desktop-foundation` branc
 - The host can pause or end control at any time.
 - Pairing credentials expire and are scoped to a session.
 - No desktop frames or input data are stored by a signaling service.
-
