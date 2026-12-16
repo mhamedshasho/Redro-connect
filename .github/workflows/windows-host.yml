@@ -1,0 +1,32 @@
+name: Windows Host Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - remote-desktop-foundation
+    paths:
+      - "windows/**"
+      - ".github/workflows/windows-host.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build Windows host
+        run: dotnet build windows/RedroConnect.Host/RedroConnect.Host.csproj --configuration Release
+      - name: Publish Windows host
+        run: dotnet publish windows/RedroConnect.Host/RedroConnect.Host.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/RedroConnect-Host-win-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedroConnect-Host-win-x64
+          path: artifacts/RedroConnect-Host-win-x64/
+          if-no-files-found: error
+          retention-days: 30
