@@ -209,7 +209,7 @@ public partial class MainWindow : WpfWindow
         _codeExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2);
         PairingCodeText.Text = string.Join(" ", code.Chunk(4).Select(chunk => new string(chunk)));
         ExpiryText.Text = "Expires in 02:00";
-        FooterStatus.Text = "A local preview code is active; no connection can be made yet.";
+        FooterStatus.Text = "A short-lived pairing code is active. Incoming requests require your approval.";
         GenerateCodeButton.IsEnabled = false;
         StopCodeButton.IsEnabled = true;
         _expiryTimer.Start();
