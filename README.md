@@ -1,53 +1,53 @@
 # Redro Connect
 
-**Redro Connect is Redro's remote desktop application**, designed to let a user view and control an approved Windows computer from Android or another Windows computer.
+**Redro Connect is Redro's LAN-first remote desktop application** for viewing a Windows computer from another Windows computer or an Android phone.
 
 It is a standalone product. It is not Redro Forge and has no AI features.
 
-## Product scope
+## Current implemented scope
 
-- Windows 10 and Windows 11 host.
-- Android and Windows clients.
-- Live desktop viewing.
-- Remote mouse, keyboard, touch, and scrolling.
-- Pairing and explicit approval on the host computer.
-- Separate view-only and interactive-control permissions.
-- Encrypted session transport and immediate host-side disconnect/revoke controls.
+- Windows 10/11 host with explicit Start LAN Hosting control.
+- Windows graphical viewer and native Android view-only viewer.
+- TLS 1.2/1.3 transport with a persistent host certificate and SHA-256 fingerprint pinning.
+- Short-lived, single-use pairing codes sent only inside the authenticated TLS connection.
+- Explicit host approval for every incoming session.
+- Persistent approved session with resized JPEG desktop frames.
+- Host pause, end-session, and stop-hosting controls.
+- Bounded protocol frames and connection limits.
 
-## Current development branch
+## Current limitations
 
-The remote desktop rebuild is in `remote-desktop-foundation`.
+- Remote mouse, keyboard, touch, and scroll input are not implemented.
+- The viewers currently request view-only permission.
+- No internet relay, STUN, or TURN; both devices must be on the same reachable LAN.
+- No unattended access, file transfer, shell execution, or process control.
+- No signed installer or production release package yet.
 
-Implemented:
-- Native .NET 8 WPF Windows host shell.
-- Cryptographically generated, short-lived pairing preview codes.
-- Manual code revocation and automatic expiry.
-- User-triggered local desktop preview using Windows screen capture APIs; captured frames remain local and are not transmitted.
-- Redro Connect mobile-friendly web client shell.
-- Separate view-only and remote-control request selection.
-- Explicit disclosure that the signaling service is not available in this preview.
-- Windows x64 build and publish workflow.
+## Build outputs
 
-Not implemented yet:
-- Network signaling and authenticated pairing.
-- Real screen capture or streaming.
-- Android live screen viewer.
-- Remote input transport.
-- Installer or Android APK.
+The latest Windows workflow publishes framework-dependent single-file EXEs:
+- Host EXE: approximately 0.21 MB.
+- Windows Viewer EXE: approximately 0.18 MB.
+- Command-line pairing diagnostic EXE: approximately 0.18 MB.
 
-The pairing code shown by the current Windows host is a local preview only. It cannot be used to connect another device yet.
+The compact Windows applications require the .NET 8 Desktop Runtime x64 (Host and graphical Viewer) or .NET 8 Runtime x64 (diagnostic utility). They are deliberately not self-contained so the runtime is not duplicated inside each EXE.
 
-## Architecture
+The Android debug APK is approximately 8.4 MB. It is a view-only development build.
 
-A web page or PWA alone cannot provide reliable full-desktop capture and system-wide input control. Redro Connect therefore requires a native Windows host component alongside its client interface.
+## Development branch
 
-See [the architecture and milestone plan](docs/REMOTE-DESKTOP-ARCHITECTURE.md).
+The active development branch is `remote-desktop-foundation`.
+
+- [Windows build and artifacts](https://github.com/mhamedshasho/Redro-connect/actions/runs/49769947465)
+- [Android APK build and artifact](https://github.com/mhamedshasho/Redro-connect/actions/runs/49771159009)
+- [Development status](docs/DEVELOPMENT-STATUS.md)
+- [Architecture](docs/REMOTE-DESKTOP-ARCHITECTURE.md)
 
 ## Security principles
 
 - No hidden access or silent control.
-- No unattended access by default.
 - Every new session requires approval on the host.
-- The host can pause or end control at any time.
-- Pairing credentials expire and are scoped to a session.
-- No desktop frames or input data are stored by a signaling service.
+- The host can pause or end a session at any time.
+- Pairing credentials expire and are single-use.
+- The viewer verifies the host certificate fingerprint before sending pairing data.
+- Desktop frames are streamed only over the authenticated TLS session.

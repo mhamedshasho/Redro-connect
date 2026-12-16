@@ -31,20 +31,20 @@ dotnet run
 3. Generate a short-lived pairing code.
 4. The viewer must connect using TLS and verify the certificate fingerprint out of band.
 5. The host displays the incoming request and requires an explicit decision.
-6. The TLS connection returns the host's approval or rejection.
+6. The TLS connection returns the host's approval or rejection, then remains open for the view-only JPEG screen stream.
 
 After explicit host approval, the TLS connection remains open and the host streams resized JPEG desktop frames. The graphical Windows viewer displays those frames. The command-line pairing utility is retained for diagnostics. Remote input is not implemented.
 
 ## Not implemented
 
-- Android viewer application.
-- Windows viewer application.
-- Graphical viewer interface for displaying the live screen stream.
+- Remote mouse, keyboard, touch, or scroll input.
 - Remote mouse, keyboard, touch, or scroll input.
 - Internet signaling, STUN, or TURN.
 - Installer or unattended access.
 
-No session is silently accepted. The host can stop LAN hosting and revoke the active pairing code at any time.
+No session is silently accepted. The host can pause or end an approved session, stop LAN hosting, and revoke the active pairing code at any time.
+
+The native Android viewer is built separately from `android/RedroConnect.Viewer`. The current debug APK is approximately 8.4 MB and is published by the Android Viewer Build workflow.
 
 
 The shared length-prefixed frame codec is covered by regression tests for valid round trips, oversized frames, and truncated frames. These tests run with the Windows host build workflow.
