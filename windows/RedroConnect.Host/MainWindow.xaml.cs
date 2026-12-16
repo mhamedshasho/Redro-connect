@@ -105,9 +105,9 @@ public partial class MainWindow : WpfWindow
         }
     }
 
-    private Button CreateRequestButton(string label, Action action, bool danger = false)
+    private System.Windows.Controls.Button CreateRequestButton(string label, Action action, bool danger = false)
     {
-        var button = new Button
+        var button = new System.Windows.Controls.Button
         {
             Content = label,
             Padding = new Thickness(9, 6, 9, 6),
