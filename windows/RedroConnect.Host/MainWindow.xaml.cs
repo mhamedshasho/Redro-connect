@@ -72,7 +72,7 @@ public partial class MainWindow : WpfWindow
                 FontSize = 10,
                 Margin = new Thickness(0, 5, 0, 9)
             });
-            var actions = new StackPanel { Orientation = Orientation.Horizontal };
+            var actions = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
             if (request.RequestedPermission == SessionPermission.ViewOnly)
             {
                 actions.Children.Add(CreateRequestButton("Allow view", () => ApproveRequest(item.Key, SessionPermission.ViewOnly)));
