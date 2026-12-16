@@ -42,8 +42,6 @@ The Windows workflow publishes framework-dependent single-file executables to ke
 - Remote mouse, keyboard, touch, and scroll input.
 - Internet signaling, STUN, or TURN.
 - Signed installer and production release package.
-- Internet signaling, STUN, or TURN.
-- Installer and signed release package.
 
 ## Next implementation stages
 

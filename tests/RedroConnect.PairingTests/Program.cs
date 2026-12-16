@@ -177,9 +177,17 @@ await RunAsync("LAN host keeps an approved TLS session open and streams binary s
         var frame = await connection.ReadNextFrameAsync().WaitAsync(TimeSpan.FromSeconds(5));
         Assert(frame.SequenceEqual(expectedFrame), "streamed binary frame payload");
         Assert(approvals.ActiveSession is not null, "approved session remains active while viewer is connected");
+        Assert(approvals.PauseActiveSession(), "host pauses the approved session");
+        using (var pauseTimeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(700)))
+            await AssertThrowsAsync<OperationCanceledException>(() => connection.ReadNextFrameAsync(pauseTimeout.Token));
+        Assert(approvals.ResumeActiveSession(), "host resumes the approved session");
+        var resumedFrame = await connection.ReadNextFrameAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert(resumedFrame.SequenceEqual(expectedFrame), "screen frames resume after host resumes session");
+        host.EndActiveSession();
+        await AssertThrowsAsync<EndOfStreamException>(() => connection.ReadNextFrameAsync().WaitAsync(TimeSpan.FromSeconds(5)));
     }
     await sessionEnded.Task.WaitAsync(TimeSpan.FromSeconds(5));
-    Assert(approvals.ActiveSession is null, "viewer disconnect ends the active session");
+    Assert(approvals.ActiveSession is null, "host end-session control clears the active session");
 });
 
 await RunAsync("LAN host returns an explicit rejection", async () =>
