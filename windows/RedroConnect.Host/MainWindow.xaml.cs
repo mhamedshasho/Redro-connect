@@ -85,7 +85,7 @@ public partial class MainWindow : WpfWindow
                 MinHeight = 420,
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
-                Background = new SolidColorBrush(Color.FromRgb(17, 19, 24)),
+                Background = new SolidColorBrush(WpfColor.FromRgb(17, 19, 24)),
                 Foreground = WpfBrushes.White,
                 Content = previewContent
             };
