@@ -4,7 +4,7 @@ A native .NET 8 WPF host for the Redro Connect remote desktop project.
 
 ## Build
 
-Open this folder on Windows with the .NET 8 SDK:
+Open this folder on Windows with the .NET 8 SDK. The published compact Host executable requires the .NET 8 Desktop Runtime (x64); the pairing viewer requires the .NET 8 Runtime (x64):
 
 ```powershell
 dotnet restore
