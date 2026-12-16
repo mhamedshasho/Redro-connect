@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Run pairing lifecycle tests
+        run: dotnet run --project tests/RedroConnect.PairingTests/RedroConnect.PairingTests.csproj --configuration Release
       - name: Build Windows host
         run: dotnet build windows/RedroConnect.Host/RedroConnect.Host.csproj --configuration Release
       - name: Publish Windows host
