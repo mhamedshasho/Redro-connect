@@ -40,7 +40,9 @@
                     <TextBlock Text="Ready for a secure session?" FontSize="25" FontWeight="Bold" Margin="0,9,0,6"/>
                     <TextBlock Text="A connection will never be accepted without your approval on this computer." FontSize="12" Foreground="#AEB4C0" TextWrapping="Wrap" MaxWidth="520"/>
                     <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
-                        <Button x:Name="GenerateCodeButton" Content="Generate pairing code" Padding="17,11" Background="#ED343C" Foreground="White" BorderThickness="0" FontWeight="Bold" Click="GenerateCode_Click"/>
+                        <Button x:Name="StartLanButton" Content="Start LAN hosting" Padding="17,11" Background="#ED343C" Foreground="White" BorderThickness="0" FontWeight="Bold" Click="StartLan_Click"/>
+                        <Button x:Name="StopLanButton" Content="Stop hosting" Padding="17,11" Margin="10,0,0,0" Background="#292E38" Foreground="#F4F5F7" BorderBrush="#3A414D" Click="StopLan_Click" IsEnabled="False"/>
+                        <Button x:Name="GenerateCodeButton" Content="Generate pairing code" Padding="17,11" Margin="10,0,0,0" Background="#ED343C" Foreground="White" BorderThickness="0" FontWeight="Bold" Click="GenerateCode_Click"/>
                         <Button x:Name="StopCodeButton" Content="Disable code" Padding="17,11" Margin="10,0,0,0" Background="#292E38" Foreground="#F4F5F7" BorderBrush="#3A414D" Click="DisableCode_Click" IsEnabled="False"/>
                         <Button x:Name="PreviewScreenButton" Content="Preview this screen" Padding="17,11" Margin="10,0,0,0" Background="#292E38" Foreground="#F4F5F7" BorderBrush="#3A414D" Click="PreviewScreen_Click"/>
                     </StackPanel>
@@ -51,6 +53,8 @@
                         <TextBlock x:Name="PairingCodeText" Text="— — — — — — — —" FontSize="23" FontWeight="Bold" Foreground="#FFFFFF" Margin="0,14,0,8" HorizontalAlignment="Center"/>
                         <TextBlock x:Name="ExpiryText" Text="No active code" FontSize="10" Foreground="#9AA1AE" HorizontalAlignment="Center"/>
                         <TextBlock Text="Local preview only — networking is not connected yet." FontSize="9" Foreground="#D8A35B" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" MaxWidth="190"/>
+                        <TextBlock x:Name="LanEndpointText" Text="LAN hosting stopped" FontSize="10" Foreground="#C5CAD3" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" MaxWidth="190"/>
+                        <TextBlock x:Name="CertificateFingerprintText" Text="" FontSize="8" Foreground="#858D9B" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0" MaxWidth="190"/>
                     </StackPanel>
                 </Border>
             </Grid>
