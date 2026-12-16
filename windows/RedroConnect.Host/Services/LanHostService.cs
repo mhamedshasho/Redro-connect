@@ -398,6 +398,11 @@ public sealed class LanHostService : IAsyncDisposable
                         throw new InvalidDataException("Invalid keyboard message.");
                     _remoteInput.SetKey(key, keyPressed);
                     break;
+                case "text":
+                    if (message.Text is null || message.Text.Length > 512)
+                        throw new InvalidDataException("Invalid text input message.");
+                    _remoteInput.TypeText(message.Text);
+                    break;
                 default:
                     throw new InvalidDataException("Unsupported remote input message.");
             }
@@ -465,6 +470,6 @@ public sealed class LanHostService : IAsyncDisposable
         string PairingCode);
 
     private sealed record PairResponseMessage(string Status, string Detail);
-    private sealed record RemoteInputMessage(string Type, int? X = null, int? Y = null, string? Button = null, bool? Pressed = null, int? Delta = null, ushort? Key = null);
+    private sealed record RemoteInputMessage(string Type, int? X = null, int? Y = null, string? Button = null, bool? Pressed = null, int? Delta = null, ushort? Key = null, string? Text = null);
     private sealed record ApprovalDecision(bool Approved, SessionPermission Permission);
 }
