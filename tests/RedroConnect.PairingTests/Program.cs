@@ -1,3 +1,4 @@
+using RedroConnect.Host.Models;
 using RedroConnect.Host.Services;
 
 var passed = 0;
@@ -62,7 +63,64 @@ Run("concurrent consumers can accept a code only once", () =>
     Assert(results.Count(x => x == PairingCodeResult.Accepted) == 1, "exactly one accepted result");
     Assert(results.Count(x => x == PairingCodeResult.NoActiveCode) == 31, "remaining consumers rejected");
 });
-Console.WriteLine($"Passed {passed} pairing tests.");
+Run("session requests are validated and queued", () =>
+{
+    var service = new SessionApprovalService();
+    var result = service.SubmitRequest(Request(SessionPermission.RemoteControl), out var id);
+    Assert(result == SessionApprovalResult.Accepted && id != Guid.Empty, "request accepted");
+    Assert(service.PendingRequests.Count == 1, "request queued");
+});
+Run("view-only request cannot be upgraded to remote control", () =>
+{
+    var service = new SessionApprovalService();
+    service.SubmitRequest(Request(SessionPermission.ViewOnly), out var id);
+    Assert(service.Approve(id, SessionPermission.RemoteControl) == SessionApprovalResult.PermissionEscalationDenied, "upgrade denied");
+    Assert(service.PendingRequests.Count == 1, "request remains pending");
+});
+Run("approved session uses only the explicitly granted permission", () =>
+{
+    var service = new SessionApprovalService();
+    service.SubmitRequest(Request(SessionPermission.RemoteControl), out var id);
+    Assert(service.Approve(id, SessionPermission.ViewOnly) == SessionApprovalResult.Accepted, "view-only approved");
+    Assert(service.ActiveSession?.Permission == SessionPermission.ViewOnly, "granted permission stored");
+    Assert(service.PendingRequests.Count == 0, "request removed");
+});
+Run("only one active session is allowed", () =>
+{
+    var service = new SessionApprovalService();
+    service.SubmitRequest(Request(SessionPermission.RemoteControl), out var first);
+    Assert(service.Approve(first, SessionPermission.ViewOnly) == SessionApprovalResult.Accepted, "first approved");
+    Assert(service.SubmitRequest(Request(SessionPermission.ViewOnly), out _) == SessionApprovalResult.AlreadyActive, "second blocked");
+});
+Run("host can pause resume and end an active session", () =>
+{
+    var service = new SessionApprovalService();
+    service.SubmitRequest(Request(SessionPermission.RemoteControl), out var id);
+    service.Approve(id, SessionPermission.RemoteControl);
+    Assert(service.PauseActiveSession(), "pause");
+    Assert(service.ActiveSession?.State == SessionState.Paused, "paused state");
+    Assert(service.ResumeActiveSession(), "resume");
+    Assert(service.ActiveSession?.State == SessionState.Active, "active state");
+    Assert(service.EndActiveSession(), "end");
+    Assert(service.ActiveSession is null, "session cleared");
+});
+Run("rejected requests cannot be approved later", () =>
+{
+    var service = new SessionApprovalService();
+    service.SubmitRequest(Request(SessionPermission.ViewOnly), out var id);
+    Assert(service.Reject(id) == SessionApprovalResult.Accepted, "reject");
+    Assert(service.Approve(id, SessionPermission.ViewOnly) == SessionApprovalResult.NotFound, "rejected request unavailable");
+});
+Run("invalid session requests are rejected", () =>
+{
+    var service = new SessionApprovalService();
+    Assert(service.SubmitRequest(null, out _) == SessionApprovalResult.InvalidRequest, "null request");
+    Assert(service.SubmitRequest(Request(SessionPermission.ViewOnly) with { DeviceName = " " }, out _) == SessionApprovalResult.InvalidRequest, "blank name");
+});
+Console.WriteLine($"Passed {passed} Redro Connect tests.");
+
+SessionRequest Request(SessionPermission permission) =>
+    new("Test Device", "test-device-01", DateTimeOffset.UtcNow, permission);
 
 void Run(string name, Action test)
 {
