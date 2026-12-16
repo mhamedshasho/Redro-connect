@@ -1,31 +1,31 @@
 # Redro Connect Windows Host
 
-The Windows host is a native WPF application targeting .NET 8 on Windows 10/11.
+A native .NET 8 WPF host shell for the Redro Connect remote desktop project.
 
 ## Build
 
-Install the .NET 8 SDK on Windows, then run:
+Open this folder on Windows with the .NET 8 SDK:
 
 ```powershell
-dotnet build .\RedroConnect.Host\RedroConnect.Host.csproj -c Release
-dotnet run --project .\RedroConnect.Host\RedroConnect.Host.csproj
+dotnet restore
+dotnet build -c Release
+dotnet run
 ```
 
-## Current scope
+## Current functionality
 
-This first host-shell milestone provides:
-- Redro Connect host application shell.
-- Cryptographically generated, short-lived local pairing preview codes.
-- Automatic expiry and manual disable.
-- Visible disclosure that no network listener or remote session is active.
-- No administrator elevation, background service, unattended access, screen capture, or remote input.
+- Generates a cryptographically random, short-lived pairing preview code.
+- Allows the host user to revoke the code immediately.
+- Captures a local virtual-desktop preview only after the user presses **Preview this screen**.
+- Shows the captured image in a separate window with an explicit local-only notice.
+- Does not transmit, save, or upload the captured image.
 
-The pairing code is not yet a network credential. No remote device can connect in this milestone.
+## Not implemented
 
-## Next implementation steps
+- Network listener, signaling, or authenticated pairing.
+- Remote screen streaming.
+- Android or Windows remote viewer.
+- Remote mouse or keyboard input.
+- Installer or unattended access.
 
-1. Add a real, authenticated signaling transport and one-time pairing exchange.
-2. Add host-side incoming request approval with separate view-only/control grants.
-3. Add Windows Graphics Capture for user-selected display capture.
-4. Add WebRTC media transport and explicit session lifecycle.
-5. Add input control only after a host-approved control grant.
+The pairing code is a local preview only and cannot be used to connect another device. Every future remote session must require explicit approval on the host.
