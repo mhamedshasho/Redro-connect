@@ -132,16 +132,18 @@ public sealed class LanHostService : IAsyncDisposable
             using (client)
             using (var network = client.GetStream())
             using (var tls = new System.Net.Security.SslStream(network, false))
+            using (var handshakeTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
             {
+                handshakeTimeout.CancelAfter(TimeSpan.FromSeconds(15));
                 await tls.AuthenticateAsServerAsync(new System.Net.Security.SslServerAuthenticationOptions
                 {
                     ServerCertificate = _certificate,
                     EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
                     ClientCertificateRequired = false,
                     CertificateRevocationCheckMode = X509RevocationMode.NoCheck
-                }, cancellationToken).ConfigureAwait(false);
+                }, handshakeTimeout.Token).ConfigureAwait(false);
 
-                var payload = await ReadFrameAsync(tls, cancellationToken).ConfigureAwait(false);
+                var payload = await ReadFrameAsync(tls, handshakeTimeout.Token).ConfigureAwait(false);
                 var request = JsonSerializer.Deserialize<PairRequestMessage>(payload);
                 if (request is null ||
                     request.Type != "pair" ||
@@ -217,6 +219,9 @@ public sealed class LanHostService : IAsyncDisposable
         {
         }
         catch (JsonException)
+        {
+        }
+        catch (InvalidDataException)
         {
         }
         finally
@@ -310,7 +315,6 @@ public sealed class LanHostService : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await StopAsync().ConfigureAwait(false);
-        _connections.Dispose();
     }
 
     private sealed record PairRequestMessage(
