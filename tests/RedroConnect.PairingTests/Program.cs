@@ -1,4 +1,7 @@
 using System.Text.Json;
+using System.Net;
+using System.Security.Authentication;
+using RedroConnect.Viewer;
 using RedroConnect.Host.Models;
 using RedroConnect.Host.Services;
 
@@ -144,6 +147,67 @@ await RunAsync("LAN codec rejects oversized outgoing messages", async () =>
 {
     await using var stream = new MemoryStream();
     await AssertThrowsAsync<InvalidDataException>(() => LanProtocolCodec.WriteFrameAsync(stream, new string('x', LanProtocolCodec.MaximumFrameLength)));
+});
+
+
+await RunAsync("LAN host approves a certificate-pinned viewer request", async () =>
+{
+    var pairing = new PairingCodeService();
+    var approvals = new SessionApprovalService();
+    await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
+    var requestReceived = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+    host.RequestReceived += _ => requestReceived.TrySetResult(approvals.PendingRequests.Single().Key);
+    host.Start();
+    var code = pairing.CreateCode();
+    var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
+    var clientTask = LanPairingClient.PairAsync("127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", code, "ViewOnly");
+    var requestId = await requestReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    var approval = approvals.Approve(requestId, SessionPermission.ViewOnly);
+    host.ResolveRequest(requestId, approval == SessionApprovalResult.Accepted, SessionPermission.ViewOnly);
+    var response = await clientTask.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(response.Status == "approved" && response.Detail == "ViewOnly", "host approval response");
+});
+
+await RunAsync("LAN host returns an explicit rejection", async () =>
+{
+    var pairing = new PairingCodeService();
+    var approvals = new SessionApprovalService();
+    await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
+    var requestReceived = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+    host.RequestReceived += _ => requestReceived.TrySetResult(approvals.PendingRequests.Single().Key);
+    host.Start();
+    var code = pairing.CreateCode();
+    var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
+    var clientTask = LanPairingClient.PairAsync("127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", code, "ViewOnly");
+    var requestId = await requestReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    var rejected = approvals.Reject(requestId);
+    host.ResolveRequest(requestId, false, SessionPermission.ViewOnly);
+    var response = await clientTask.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(rejected == SessionApprovalResult.Accepted && response.Status == "rejected", "host rejection response");
+});
+
+await RunAsync("LAN viewer rejects a changed certificate fingerprint", async () =>
+{
+    var pairing = new PairingCodeService();
+    var approvals = new SessionApprovalService();
+    await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
+    host.Start();
+    var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
+    await AssertThrowsAsync<AuthenticationException>(() => LanPairingClient.PairAsync(
+        "127.0.0.1", port, new string('0', 64), "Integration Viewer", pairing.CreateCode(), "ViewOnly"));
+    Assert(approvals.PendingRequests.Count == 0, "untrusted viewer did not reach pairing approval");
+});
+
+await RunAsync("LAN host rejects an invalid pairing code", async () =>
+{
+    var pairing = new PairingCodeService();
+    var approvals = new SessionApprovalService();
+    await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
+    host.Start();
+    var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
+    var response = await LanPairingClient.PairAsync(
+        "127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", "INVALID!", "ViewOnly");
+    Assert(response.Status == "rejected" && response.Detail == "pairing_code_rejected", "invalid code response");
 });
 
 Console.WriteLine($"Passed {passed} Redro Connect tests.");
