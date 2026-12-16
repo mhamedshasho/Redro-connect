@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Redro Connect",
+  "name": "Redro Connect Remote Desktop",
   "short_name": "Redro Connect",
-  "description": "Private, device-first communication.",
+  "description": "View and control your computer with its approval.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
