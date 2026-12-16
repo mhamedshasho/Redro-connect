@@ -233,19 +233,24 @@ await RunAsync("LAN host rejects an invalid pairing code", async () =>
 });
 
 
-await RunAsync("LAN host rejects remote-control requests until input transport exists", async () =>
+await RunAsync("LAN host requires explicit host approval for remote-control requests", async () =>
 {
     var pairing = new PairingCodeService();
     var approvals = new SessionApprovalService();
     await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
+    var requestReceived = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+    host.RequestReceived += _ => requestReceived.TrySetResult(approvals.PendingRequests.Single().Key);
     host.Start();
     var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
-    var response = await LanPairingClient.PairAsync(
-        "127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", pairing.CreateCode(), "RemoteControl");
-    Assert(response.Status == "rejected" && response.Detail == "remote_control_not_supported", "unsupported remote-control request response");
-    Assert(approvals.PendingRequests.Count == 0 && approvals.ActiveSession is null, "remote-control request never reaches approval");
+    var clientTask = LanPairingClient.PairAsync("127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", pairing.CreateCode(), "RemoteControl");
+    var requestId = await requestReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(approvals.PendingRequests.Single().Value.RequestedPermission == SessionPermission.RemoteControl, "control permission is visible to host");
+    Assert(approvals.Approve(requestId, SessionPermission.ViewOnly) == SessionApprovalResult.Accepted, "host can downgrade to view-only");
+    host.ResolveRequest(requestId, true, SessionPermission.ViewOnly);
+    var response = await clientTask.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(response.Status == "approved" && response.Detail == "ViewOnly", "view-only approval returned for control-capable request");
+    Assert(approvals.ActiveSession is null, "viewer disconnect ends approved session");
 });
-
 
 await RunAsync("LAN host stop closes connected viewers and clears the active session", async () =>
 {
