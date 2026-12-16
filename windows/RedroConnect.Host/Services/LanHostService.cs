@@ -15,6 +15,8 @@ public sealed class LanHostService : IAsyncDisposable
 {
     private const int Port = 47652;
     private readonly PairingCodeService _pairingCodes;
+    private readonly IPAddress? _bindAddress;
+    private readonly int _port;
     private readonly SessionApprovalService _approvals;
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<ApprovalDecision>> _decisions = new();
     private readonly SemaphoreSlim _connections = new(8, 8);
@@ -30,10 +32,15 @@ public sealed class LanHostService : IAsyncDisposable
     public string Endpoint { get; private set; } = string.Empty;
     public string CertificateFingerprint { get; private set; } = string.Empty;
 
-    public LanHostService(PairingCodeService pairingCodes, SessionApprovalService approvals)
+    public LanHostService(PairingCodeService pairingCodes, SessionApprovalService approvals, IPAddress? bindAddress = null, int port = Port)
     {
+        if (port is < 0 or > 65535)
+            throw new ArgumentOutOfRangeException(nameof(port));
+
         _pairingCodes = pairingCodes;
         _approvals = approvals;
+        _bindAddress = bindAddress;
+        _port = port;
     }
 
     public void Start()
@@ -41,14 +48,27 @@ public sealed class LanHostService : IAsyncDisposable
         if (IsRunning)
             return;
 
-        var address = FindLanAddress();
+        var address = _bindAddress ?? FindLanAddress();
         _certificate = LoadOrCreateCertificate();
         CertificateFingerprint = Convert.ToHexString(SHA256.HashData(_certificate.RawData));
-        _listener = new TcpListener(address, Port);
-        _listener.Start(8);
-        _shutdown = new CancellationTokenSource();
-        Endpoint = $"{address}:{Port}";
-        _acceptLoop = AcceptLoopAsync(_shutdown.Token);
+        var listener = new TcpListener(address, _port);
+        try
+        {
+            listener.Start(8);
+            _listener = listener;
+            _shutdown = new CancellationTokenSource();
+            var endpoint = (IPEndPoint)listener.LocalEndpoint;
+            Endpoint = $"{address}:{endpoint.Port}";
+            _acceptLoop = AcceptLoopAsync(_shutdown.Token);
+        }
+        catch
+        {
+            listener.Stop();
+            _certificate.Dispose();
+            _certificate = null;
+            CertificateFingerprint = string.Empty;
+            throw;
+        }
         StatusChanged?.Invoke($"LAN hosting active at {Endpoint}");
     }
 
