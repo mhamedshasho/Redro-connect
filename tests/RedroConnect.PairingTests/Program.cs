@@ -161,7 +161,7 @@ await RunAsync("LAN host keeps an approved TLS session open and streams binary s
     host.RequestReceived += _ => requestReceived.TrySetResult(approvals.PendingRequests.Single().Key);
     host.StatusChanged += status =>
     {
-        if (status.StartsWith("Remote viewer disconnected.", StringComparison.Ordinal))
+        if (status.StartsWith("Remote session ended.", StringComparison.Ordinal))
             sessionEnded.TrySetResult();
     };
     host.Start();
