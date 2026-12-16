@@ -1,4 +1,7 @@
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using RedroConnect.Host.Services;
 
@@ -7,6 +10,7 @@ namespace RedroConnect.Host;
 public partial class MainWindow : Window
 {
     private readonly PairingCodeService _pairingCodeService = new();
+    private readonly DesktopCaptureService _desktopCaptureService = new();
     private readonly DispatcherTimer _expiryTimer = new();
     private DateTimeOffset? _codeExpiresAt;
 
@@ -32,6 +36,63 @@ public partial class MainWindow : Window
     private void DisableCode_Click(object sender, RoutedEventArgs e)
     {
         DisablePairingCode("Pairing code disabled");
+    }
+
+    private void PreviewScreen_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var capturedScreen = _desktopCaptureService.CaptureVirtualDesktop();
+            var previewImage = new Image
+            {
+                Source = capturedScreen,
+                Stretch = Stretch.Uniform,
+                MaxWidth = 1400,
+                MaxHeight = 900
+            };
+
+            var previewContent = new DockPanel { LastChildFill = true, Margin = new Thickness(18) };
+            var privacyNotice = new TextBlock
+            {
+                Text = "LOCAL SCREEN PREVIEW — THIS IMAGE IS NOT TRANSMITTED",
+                Foreground = new SolidColorBrush(Color.FromRgb(237, 52, 60)),
+                FontWeight = FontWeights.Bold,
+                FontSize = 11,
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            DockPanel.SetDock(privacyNotice, Dock.Top);
+            previewContent.Children.Add(privacyNotice);
+            previewContent.Children.Add(new ScrollViewer
+            {
+                Content = previewImage,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+            });
+
+            var previewWindow = new Window
+            {
+                Title = "Redro Connect — Local Screen Preview",
+                Width = 1100,
+                Height = 760,
+                MinWidth = 600,
+                MinHeight = 420,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                Owner = this,
+                Background = new SolidColorBrush(Color.FromRgb(17, 19, 24)),
+                Foreground = Brushes.White,
+                Content = previewContent
+            };
+            previewWindow.ShowDialog();
+        }
+        catch (Exception exception)
+        {
+            MessageBox.Show(
+                this,
+                exception.Message,
+                "Screen preview unavailable",
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
     }
 
     private void UpdateExpiry(object? sender, EventArgs e)
