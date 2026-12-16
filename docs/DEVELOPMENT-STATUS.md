@@ -29,7 +29,7 @@
 
 The LAN transport establishes a persistent TLS session after explicit host approval. The host sends resized JPEG screen frames over bounded binary frames while the viewer remains connected. Both the Windows and Android viewer UIs decode and display those frames. CI builds the Windows EXEs and Android debug APK. These builds have not yet been field-tested between physical devices on a real LAN.
 
-Latest verified Windows build: [run 49773980207](https://github.com/mhamedshasho/Redro-connect/actions/runs/49773980207). All 25 pairing, approval, TLS, frame-stream, pause/resume, disconnect, listener-shutdown, and permission-boundary tests passed. Host and both Windows viewer builds, compact publishing, size reporting, and artifact uploads passed.
+Latest verified Windows build: [run 49774860189](https://github.com/mhamedshasho/Redro-connect/actions/runs/49774860189). All 30 pairing, approval, TLS, frame-stream, pause/resume, disconnect, listener-shutdown, permission-boundary, and frame-pacing tests passed. Host and both Windows viewer builds, compact publishing, size reporting, and artifact uploads passed.
 
 Latest verified Android build: [run 49771159009](https://github.com/mhamedshasho/Redro-connect/actions/runs/49771159009). The Android debug APK built and uploaded successfully at approximately 8.4 MB.
 
