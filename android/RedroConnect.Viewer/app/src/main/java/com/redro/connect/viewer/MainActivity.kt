@@ -98,6 +98,7 @@ private fun ViewerScreen() {
     var activeSocket by remember { mutableStateOf<SSLSocket?>(null) }
     var connectionJob by remember { mutableStateOf<Job?>(null) }
     var inputSender by remember { mutableStateOf<((JSONObject) -> Unit)?>(null) }
+    var remoteText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val busy = connectionJob?.isActive == true
 
@@ -194,14 +195,30 @@ private fun ViewerScreen() {
                             val y = (position.y / areaHeight * 65535f).toInt().coerceIn(0, 65535)
                             inputSender?.invoke(JSONObject().put("Type", "pointer").put("X", x).put("Y", y))
                         }
+                        var scrolling = false
+                        var previousY = down.position.y
                         sendPointer(down.position)
                         inputSender?.invoke(JSONObject().put("Type", "button").put("Button", "Left").put("Pressed", true))
                         do {
                             val event = awaitPointerEvent()
-                            val change = event.changes.firstOrNull() ?: break
-                            sendPointer(change.position)
+                            if (event.changes.size >= 2) {
+                                if (!scrolling) {
+                                    inputSender?.invoke(JSONObject().put("Type", "button").put("Button", "Left").put("Pressed", false))
+                                    scrolling = true
+                                }
+                                val currentY = event.changes.take(2).map { it.position.y }.average().toFloat()
+                                val delta = ((previousY - currentY) * 4f).toInt().coerceIn(-1200, 1200)
+                                if (delta != 0)
+                                    inputSender?.invoke(JSONObject().put("Type", "scroll").put("Delta", delta))
+                                previousY = currentY
+                            } else {
+                                val change = event.changes.firstOrNull() ?: break
+                                sendPointer(change.position)
+                                previousY = change.position.y
+                            }
                         } while (event.changes.any { it.pressed })
-                        inputSender?.invoke(JSONObject().put("Type", "button").put("Button", "Left").put("Pressed", false))
+                        if (!scrolling)
+                            inputSender?.invoke(JSONObject().put("Type", "button").put("Button", "Left").put("Pressed", false))
                     }
                 }
             ) {
@@ -215,6 +232,27 @@ private fun ViewerScreen() {
         }
 
         Text(status, color = Color(0xFFC5CAD3), style = MaterialTheme.typography.bodySmall)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = remoteText,
+                onValueChange = { remoteText = it.take(512) },
+                label = { Text("Type on the remote PC") },
+                modifier = Modifier.weight(1f),
+                enabled = inputSender != null,
+                singleLine = true
+            )
+            Button(
+                onClick = {
+                    inputSender?.invoke(JSONObject().put("Type", "text").put("Text", remoteText))
+                    remoteText = ""
+                },
+                enabled = inputSender != null && remoteText.isNotBlank(),
+                colors = ButtonDefaults.buttonColors(containerColor = Red, contentColor = Color.White)
+            ) {
+                Text("Send")
+            }
+        }
+        Text("One finger: move and click • Two fingers: scroll • Text: send to PC", color = Color(0xFF89909D), style = MaterialTheme.typography.labelSmall)
         Text(frameInfo, color = Color(0xFF89909D), style = MaterialTheme.typography.labelSmall)
         Spacer(Modifier.height(8.dp))
     }
