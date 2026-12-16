@@ -17,6 +17,7 @@ public sealed class LanHostService : IAsyncDisposable
     private readonly PairingCodeService _pairingCodes;
     private readonly IPAddress? _bindAddress;
     private readonly int _port;
+    private readonly Func<CancellationToken, Task<byte[]>>? _frameProvider;
     private readonly SessionApprovalService _approvals;
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<ApprovalDecision>> _decisions = new();
     private readonly SemaphoreSlim _connections = new(8, 8);
@@ -32,7 +33,7 @@ public sealed class LanHostService : IAsyncDisposable
     public string Endpoint { get; private set; } = string.Empty;
     public string CertificateFingerprint { get; private set; } = string.Empty;
 
-    public LanHostService(PairingCodeService pairingCodes, SessionApprovalService approvals, IPAddress? bindAddress = null, int port = Port)
+    public LanHostService(PairingCodeService pairingCodes, SessionApprovalService approvals, IPAddress? bindAddress = null, int port = Port, Func<CancellationToken, Task<byte[]>>? frameProvider = null)
     {
         if (port is < 0 or > 65535)
             throw new ArgumentOutOfRangeException(nameof(port));
@@ -41,6 +42,7 @@ public sealed class LanHostService : IAsyncDisposable
         _approvals = approvals;
         _bindAddress = bindAddress;
         _port = port;
+        _frameProvider = frameProvider;
     }
 
     public void Start()
@@ -114,6 +116,12 @@ public sealed class LanHostService : IAsyncDisposable
     {
         if (_decisions.TryGetValue(requestId, out var decision))
             decision.TrySetResult(new ApprovalDecision(approved, permission));
+    }
+
+    public void EndActiveSession()
+    {
+        _approvals.EndActiveSession();
+        StatusChanged?.Invoke("Active remote session ended by the host.");
     }
 
     private async Task AcceptLoopAsync(CancellationToken cancellationToken)
@@ -211,6 +219,8 @@ public sealed class LanHostService : IAsyncDisposable
                     {
                         approvalGranted = true;
                         await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("approved", selected.Permission.ToString()), cancellationToken).ConfigureAwait(false);
+                        StatusChanged?.Invoke("Approved viewer connected. Streaming the desktop.");
+                        await RunApprovedSessionAsync(tls, cancellationToken).ConfigureAwait(false);
                     }
                     else
                     {
@@ -228,7 +238,7 @@ public sealed class LanHostService : IAsyncDisposable
                     if (approvalGranted)
                     {
                         _approvals.EndActiveSession();
-                        StatusChanged?.Invoke("Pairing approved. A live desktop session is not active yet.");
+                        StatusChanged?.Invoke("Remote viewer disconnected. Session ended.");
                     }
                 }
             }
@@ -254,6 +264,29 @@ public sealed class LanHostService : IAsyncDisposable
         finally
         {
             _connections.Release();
+        }
+    }
+
+    private async Task RunApprovedSessionAsync(Stream stream, CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            var active = _approvals.ActiveSession;
+            if (active is null)
+                return;
+            if (active.State == SessionState.Paused)
+            {
+                await Task.Delay(200, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+            if (_frameProvider is null)
+            {
+                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+            var frame = await _frameProvider(cancellationToken).ConfigureAwait(false);
+            await LanProtocolCodec.WriteBinaryFrameAsync(stream, frame, cancellationToken).ConfigureAwait(false);
+            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
         }
     }
 
