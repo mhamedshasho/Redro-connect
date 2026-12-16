@@ -13,6 +13,9 @@
 - Pairing code submitted only inside the TLS connection.
 - Bounded length-prefixed JSON frames, connection limit, and handshake timeout.
 - Host approval result returned to the pairing connection.
+- Persistent TLS viewer connection remains open after approval.
+- Host streams resized JPEG desktop frames as bounded binary frames at approximately two frames per second.
+- Viewer disconnect and host End Session terminate the active session; pause suppresses frame delivery until resumed.
 - Stopping LAN hosting revokes the pairing code, rejects pending connection decisions, clears pending requests, and ends the approved session.
 - Windows x64 framework-dependent single-file publish workflow, with runtime prerequisites documented and artifact sizes reported by CI.
 - Regression tests for pairing lifecycle and session approval.
@@ -21,7 +24,7 @@
 
 ## Current verified boundary
 
-The LAN transport currently implements the initial encrypted pairing and host-approval exchange. It does not establish a persistent desktop session. The approval response is not a screen stream.
+The LAN transport now establishes a persistent TLS session after explicit host approval. The host sends resized JPEG screen frames over bounded binary frames while the viewer remains connected. The viewer-side client library can receive those frames. A graphical Windows viewer and Android viewer UI are still not implemented.
 
 The latest completed build for the LAN transport before compact publishing passed:
 - Pairing/session tests.
@@ -39,8 +42,8 @@ The Windows workflow publishes framework-dependent single-file executables to ke
 
 - Android native viewer.
 - Windows viewer client.
-- Persistent authenticated viewer session after pairing.
-- Live desktop capture encoding and screen streaming.
+- Graphical Windows viewer UI.
+- Android viewer application and UI.
 - Remote pointer, keyboard, touch, or scroll input.
 - Internet signaling, STUN, or TURN.
 - Installer and signed release package.

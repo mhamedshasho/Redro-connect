@@ -33,13 +33,13 @@ dotnet run
 5. The host displays the incoming request and requires an explicit decision.
 6. The TLS connection returns the host's approval or rejection.
 
-The LAN transport currently handles authenticated TLS pairing and host approval only. It does not stream desktop frames or transmit remote input.
+After explicit host approval, the TLS connection remains open and the host streams resized JPEG desktop frames. The viewer library receives bounded binary frame payloads. Remote input is not implemented.
 
 ## Not implemented
 
 - Android viewer application.
 - Windows viewer application.
-- Live screen streaming.
+- Graphical viewer interface for displaying the live screen stream.
 - Remote mouse, keyboard, touch, or scroll input.
 - Internet signaling, STUN, or TURN.
 - Installer or unattended access.

@@ -27,7 +27,7 @@ public partial class MainWindow : WpfWindow
     public MainWindow()
     {
         InitializeComponent();
-        _lanHostService = new LanHostService(_pairingCodeService, _sessionApprovalService);
+        _lanHostService = new LanHostService(_pairingCodeService, _sessionApprovalService, frameProvider: token => Task.Run(() => _desktopCaptureService.CaptureJpegFrame(), token));
         _lanHostService.RequestReceived += _ => Dispatcher.BeginInvoke(new Action(RefreshSessionUi));
         _lanHostService.StatusChanged += status => Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -137,7 +137,7 @@ public partial class MainWindow : WpfWindow
         var result = _sessionApprovalService.Approve(requestId, permission);
         _lanHostService.ResolveRequest(requestId, result == SessionApprovalResult.Accepted, permission);
         FooterStatus.Text = result == SessionApprovalResult.Accepted
-            ? $"Session approved: {permission}. Transport is not connected."
+            ? $"Session approved: {permission}. Live screen stream is active while the viewer stays connected."
             : $"Approval failed: {result}.";
         RefreshSessionUi();
     }
@@ -166,7 +166,7 @@ public partial class MainWindow : WpfWindow
 
     private void EndSession_Click(object sender, RoutedEventArgs e)
     {
-        _sessionApprovalService.EndActiveSession();
+        _lanHostService.EndActiveSession();
         FooterStatus.Text = "Session ended on this host.";
         RefreshSessionUi();
     }
@@ -306,7 +306,7 @@ public partial class MainWindow : WpfWindow
         _codeExpiresAt = null;
         PairingCodeText.Text = "— — — — — — — —";
         ExpiryText.Text = status;
-        FooterStatus.Text = status + "; no network listener is active.";
+        FooterStatus.Text = status;
         GenerateCodeButton.IsEnabled = true;
         StopCodeButton.IsEnabled = false;
     }
