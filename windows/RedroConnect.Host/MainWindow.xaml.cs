@@ -45,11 +45,13 @@ public partial class MainWindow : WpfWindow
         DisablePairingCode("Pairing code disabled");
     }
 
-    private void PreviewScreen_Click(object sender, RoutedEventArgs e)
+    private async void PreviewScreen_Click(object sender, RoutedEventArgs e)
     {
+        PreviewScreenButton.IsEnabled = false;
+        PreviewScreenButton.Content = "Capturing...";
         try
         {
-            var capturedScreen = _desktopCaptureService.CaptureVirtualDesktop();
+            var capturedScreen = await Task.Run(() => _desktopCaptureService.CaptureVirtualDesktop());
             var previewImage = new WpfImage
             {
                 Source = capturedScreen,
@@ -99,6 +101,11 @@ public partial class MainWindow : WpfWindow
                 "Screen preview unavailable",
                 WpfMessageBoxButton.OK,
                 WpfMessageBoxImage.Warning);
+        }
+        finally
+        {
+            PreviewScreenButton.IsEnabled = true;
+            PreviewScreenButton.Content = "Preview this screen";
         }
     }
 
