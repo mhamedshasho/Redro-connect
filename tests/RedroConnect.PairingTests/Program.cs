@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RedroConnect.Host.Models;
 using RedroConnect.Host.Services;
 
@@ -117,6 +118,34 @@ Run("invalid session requests are rejected", () =>
     Assert(service.SubmitRequest(null, out _) == SessionApprovalResult.InvalidRequest, "null request");
     Assert(service.SubmitRequest(Request(SessionPermission.ViewOnly) with { DeviceName = " " }, out _) == SessionApprovalResult.InvalidRequest, "blank name");
 });
+await RunAsync("LAN frames round-trip with a bounded length prefix", async () =>
+{
+    await using var stream = new MemoryStream();
+    await LanProtocolCodec.WriteFrameAsync(stream, new ProtocolTestMessage("pair", 1));
+    stream.Position = 0;
+    var payload = await LanProtocolCodec.ReadFrameAsync(stream);
+    var message = JsonSerializer.Deserialize<ProtocolTestMessage>(payload);
+    Assert(message == new ProtocolTestMessage("pair", 1), "frame payload");
+});
+
+await RunAsync("LAN codec rejects oversized incoming frames", async () =>
+{
+    await using var stream = new MemoryStream(new byte[] { 0, 0, 0x40, 0x01 });
+    await AssertThrowsAsync<InvalidDataException>(() => LanProtocolCodec.ReadFrameAsync(stream));
+});
+
+await RunAsync("LAN codec rejects truncated incoming frames", async () =>
+{
+    await using var stream = new MemoryStream(new byte[] { 0, 0, 0, 4, 1, 2 });
+    await AssertThrowsAsync<EndOfStreamException>(() => LanProtocolCodec.ReadFrameAsync(stream));
+});
+
+await RunAsync("LAN codec rejects oversized outgoing messages", async () =>
+{
+    await using var stream = new MemoryStream();
+    await AssertThrowsAsync<InvalidDataException>(() => LanProtocolCodec.WriteFrameAsync(stream, new string('x', LanProtocolCodec.MaximumFrameLength)));
+});
+
 Console.WriteLine($"Passed {passed} Redro Connect tests.");
 
 SessionRequest Request(SessionPermission permission) =>
@@ -134,3 +163,26 @@ static void Assert(bool condition, string message)
     if (!condition)
         throw new InvalidOperationException(message);
 }
+
+async Task RunAsync(string name, Func<Task> test)
+{
+    await test();
+    passed++;
+    Console.WriteLine($"PASS {name}");
+}
+
+static async Task AssertThrowsAsync<TException>(Func<Task> action) where TException : Exception
+{
+    try
+    {
+        await action();
+    }
+    catch (TException)
+    {
+        return;
+    }
+
+    throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
+}
+
+sealed record ProtocolTestMessage(string Type, int ProtocolVersion);
