@@ -156,7 +156,13 @@ await RunAsync("LAN host approves a certificate-pinned viewer request", async ()
     var approvals = new SessionApprovalService();
     await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
     var requestReceived = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+    var approvalCompleted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
     host.RequestReceived += _ => requestReceived.TrySetResult(approvals.PendingRequests.Single().Key);
+    host.StatusChanged += status =>
+    {
+        if (status.StartsWith("Pairing approved.", StringComparison.Ordinal))
+            approvalCompleted.TrySetResult();
+    };
     host.Start();
     var code = pairing.CreateCode();
     var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
@@ -165,7 +171,9 @@ await RunAsync("LAN host approves a certificate-pinned viewer request", async ()
     var approval = approvals.Approve(requestId, SessionPermission.ViewOnly);
     host.ResolveRequest(requestId, approval == SessionApprovalResult.Accepted, SessionPermission.ViewOnly);
     var response = await clientTask.WaitAsync(TimeSpan.FromSeconds(5));
+    await approvalCompleted.Task.WaitAsync(TimeSpan.FromSeconds(5));
     Assert(response.Status == "approved" && response.Detail == "ViewOnly", "host approval response");
+    Assert(approvals.ActiveSession is null, "pairing approval does not imply a live desktop session");
 });
 
 await RunAsync("LAN host returns an explicit rejection", async () =>
