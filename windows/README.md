@@ -1,6 +1,6 @@
 # Redro Connect Windows Host
 
-A native .NET 8 WPF host shell for the Redro Connect remote desktop project.
+A native .NET 8 WPF host for the Redro Connect remote desktop project.
 
 ## Build
 
@@ -12,20 +12,36 @@ dotnet build -c Release
 dotnet run
 ```
 
-## Current functionality
+## Implemented
 
-- Generates a cryptographically random, short-lived pairing preview code.
-- Allows the host user to revoke the code immediately.
-- Captures a local virtual-desktop preview only after the user presses **Preview this screen**.
-- Shows the captured image in a separate window with an explicit local-only notice.
-- Does not transmit, save, or upload the captured image.
+- Dark/red Windows host dashboard.
+- Cryptographically random, short-lived, single-use pairing codes.
+- Pairing-code expiry, revocation, and five-attempt limit.
+- Explicit host approval for every incoming request.
+- Separate view-only and remote-control permission decisions.
+- TLS-protected LAN listener on the selected active IPv4 LAN interface.
+- Persistent per-user self-signed host certificate and displayed SHA-256 fingerprint.
+- Bounded protocol frames, limited concurrent connections, and a 15-second handshake timeout.
+- Local screen preview only after the host presses **Preview this screen**.
+
+## Current LAN pairing flow
+
+1. Start LAN hosting on the Windows host.
+2. Share the displayed LAN endpoint and certificate SHA-256 fingerprint with the viewer.
+3. Generate a short-lived pairing code.
+4. The viewer must connect using TLS and verify the certificate fingerprint out of band.
+5. The host displays the incoming request and requires an explicit decision.
+6. The TLS connection returns the host's approval or rejection.
+
+The LAN transport currently handles authenticated TLS pairing and host approval only. It does not stream desktop frames or transmit remote input.
 
 ## Not implemented
 
-- Network listener, signaling, or authenticated pairing.
-- Remote screen streaming.
-- Android or Windows remote viewer.
-- Remote mouse or keyboard input.
+- Android viewer application.
+- Windows viewer application.
+- Live screen streaming.
+- Remote mouse, keyboard, touch, or scroll input.
+- Internet signaling, STUN, or TURN.
 - Installer or unattended access.
 
-The pairing code is a local preview only and cannot be used to connect another device. Every future remote session must require explicit approval on the host.
+No session is silently accepted. The host can stop LAN hosting and revoke the active pairing code at any time.
