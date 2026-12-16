@@ -1,4 +1,4 @@
-name: Windows Host Build
+name: Windows Host Build and Test
 
 on:
   workflow_dispatch:
