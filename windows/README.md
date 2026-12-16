@@ -38,11 +38,10 @@ After explicit host approval, the TLS connection remains open and the host strea
 ## Not implemented
 
 - Remote mouse, keyboard, touch, or scroll input.
-- Remote mouse, keyboard, touch, or scroll input.
 - Internet signaling, STUN, or TURN.
 - Installer or unattended access.
 
-No session is silently accepted. The host can pause or end an approved session, stop LAN hosting, and revoke the active pairing code at any time.
+No session is silently accepted. The host can pause or end an approved session, stop LAN hosting, and revoke the active pairing code at any time. Stopping the host also closes connected TCP clients and awaits connection cleanup before disposing the TLS certificate.
 
 The native Android viewer is built separately from `android/RedroConnect.Viewer`. The current debug APK is approximately 8.4 MB and is published by the Android Viewer Build workflow.
 

@@ -26,7 +26,7 @@ It is a standalone product. It is not Redro Forge and has no AI features.
 ## Build outputs
 
 The latest Windows workflow publishes framework-dependent single-file EXEs:
-- Host EXE: approximately 0.21 MB.
+- Host EXE: approximately 0.22 MB.
 - Windows Viewer EXE: approximately 0.18 MB.
 - Command-line pairing diagnostic EXE: approximately 0.18 MB.
 
@@ -38,7 +38,7 @@ The Android debug APK is approximately 8.4 MB. It is a view-only development bui
 
 The active development branch is `remote-desktop-foundation`.
 
-- [Windows build and artifacts](https://github.com/mhamedshasho/Redro-connect/actions/runs/49772179795)
+- [Windows build and artifacts](https://github.com/mhamedshasho/Redro-connect/actions/runs/49773980207)
 - [Android APK build and artifact](https://github.com/mhamedshasho/Redro-connect/actions/runs/49771159009)
 - [Development status](docs/DEVELOPMENT-STATUS.md)
 - [Architecture](docs/REMOTE-DESKTOP-ARCHITECTURE.md)

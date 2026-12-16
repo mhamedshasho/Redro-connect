@@ -16,7 +16,7 @@
 - Persistent TLS viewer connection remains open after approval.
 - Host streams resized JPEG desktop frames as bounded binary frames at approximately two frames per second.
 - Viewer disconnect and host End Session terminate the active session; pause suppresses frame delivery until resumed.
-- Stopping LAN hosting revokes the pairing code, rejects pending connection decisions, clears pending requests, and ends the approved session.
+- Stopping LAN hosting revokes the pairing code, rejects pending connection decisions, clears pending requests, closes all active TCP clients, awaits their connection tasks, and ends the approved session.
 - Windows x64 framework-dependent single-file publish workflow, with runtime prerequisites documented and artifact sizes reported by CI.
 - Regression tests for pairing lifecycle and session approval.
 - Shared LAN protocol frame codec with regression tests for round-trip framing, oversized frames, and truncated frames.
@@ -29,13 +29,13 @@
 
 The LAN transport establishes a persistent TLS session after explicit host approval. The host sends resized JPEG screen frames over bounded binary frames while the viewer remains connected. Both the Windows and Android viewer UIs decode and display those frames. CI builds the Windows EXEs and Android debug APK. These builds have not yet been field-tested between physical devices on a real LAN.
 
-Latest verified Windows build: [run 49772179795](https://github.com/mhamedshasho/Redro-connect/actions/runs/49772179795). All 25 pairing, approval, TLS, frame-stream, pause/resume, disconnect, listener-shutdown, and permission-boundary tests passed. Host and both Windows viewer builds, compact publishing, size reporting, and artifact uploads passed.
+Latest verified Windows build: [run 49773980207](https://github.com/mhamedshasho/Redro-connect/actions/runs/49773980207). All 25 pairing, approval, TLS, frame-stream, pause/resume, disconnect, listener-shutdown, and permission-boundary tests passed. Host and both Windows viewer builds, compact publishing, size reporting, and artifact uploads passed.
 
 Latest verified Android build: [run 49771159009](https://github.com/mhamedshasho/Redro-connect/actions/runs/49771159009). The Android debug APK built and uploaded successfully at approximately 8.4 MB.
 
 ## Compact Windows build
 
-The Windows workflow publishes framework-dependent single-file executables to keep the application EXEs small. The host and graphical Windows viewer require the .NET 8 Desktop Runtime (x64); the command-line pairing viewer requires the .NET 8 Runtime (x64). Verified executable sizes: Host 0.21 MB, graphical Windows Viewer 0.18 MB, and command-line diagnostic Viewer 0.18 MB. These are not self-contained executables, so the required runtime must be installed on the target PC.
+The Windows workflow publishes framework-dependent single-file executables to keep the application EXEs small. The host and graphical Windows viewer require the .NET 8 Desktop Runtime (x64); the command-line pairing viewer requires the .NET 8 Runtime (x64). Verified executable sizes: Host 0.22 MB, graphical Windows Viewer 0.18 MB, and command-line diagnostic Viewer 0.18 MB. These are not self-contained executables, so the required runtime must be installed on the target PC.
 
 ## Not implemented
 
