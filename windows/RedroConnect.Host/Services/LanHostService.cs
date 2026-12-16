@@ -20,6 +20,7 @@ public sealed class LanHostService : IAsyncDisposable
     private readonly int _port;
     private readonly Func<CancellationToken, Task<byte[]>>? _frameProvider;
     private readonly SessionApprovalService _approvals;
+    private readonly RemoteInputService _remoteInput;
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<ApprovalDecision>> _decisions = new();
     private readonly ConcurrentDictionary<long, TcpClient> _clients = new();
     private readonly ConcurrentDictionary<long, Task> _connectionTasks = new();
@@ -44,6 +45,7 @@ public sealed class LanHostService : IAsyncDisposable
 
         _pairingCodes = pairingCodes;
         _approvals = approvals;
+        _remoteInput = new RemoteInputService(() => _approvals.ActiveSession is { Permission: SessionPermission.RemoteControl, State: SessionState.Active });
         _bindAddress = bindAddress;
         _port = port;
         _frameProvider = frameProvider;
@@ -230,12 +232,6 @@ public sealed class LanHostService : IAsyncDisposable
                     return;
                 }
 
-                if (permission != SessionPermission.ViewOnly)
-                {
-                    await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "remote_control_not_supported"), cancellationToken).ConfigureAwait(false);
-                    return;
-                }
-
                 var pairingResult = _pairingCodes.TryConsumeCode(request.PairingCode);
                 if (pairingResult != PairingCodeResult.Accepted)
                 {
@@ -269,7 +265,7 @@ public sealed class LanHostService : IAsyncDisposable
                         approvalGranted = true;
                         await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("approved", selected.Permission.ToString()), cancellationToken).ConfigureAwait(false);
                         StatusChanged?.Invoke("Approved viewer connected. Streaming the desktop.");
-                        await RunApprovedSessionAsync(tls, cancellationToken).ConfigureAwait(false);
+                        await RunApprovedSessionAsync(tls, selected.Permission, cancellationToken).ConfigureAwait(false);
                     }
                     else
                     {
@@ -321,30 +317,90 @@ public sealed class LanHostService : IAsyncDisposable
         }
     }
 
-    private async Task RunApprovedSessionAsync(Stream stream, CancellationToken cancellationToken)
+    private async Task RunApprovedSessionAsync(Stream stream, SessionPermission permission, CancellationToken cancellationToken)
+    {
+        using var sessionShutdown = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var inputTask = permission == SessionPermission.RemoteControl
+            ? ProcessRemoteInputAsync(stream, sessionShutdown.Token)
+            : Task.CompletedTask;
+
+        try
+        {
+            while (!sessionShutdown.IsCancellationRequested)
+            {
+                var active = _approvals.ActiveSession;
+                if (active is null)
+                    return;
+                if (active.State == SessionState.Paused)
+                {
+                    await Task.Delay(200, sessionShutdown.Token).ConfigureAwait(false);
+                    continue;
+                }
+                if (_frameProvider is null)
+                {
+                    await Task.Delay(500, sessionShutdown.Token).ConfigureAwait(false);
+                    continue;
+                }
+                var frameTimer = Stopwatch.StartNew();
+                var frame = await _frameProvider(sessionShutdown.Token).ConfigureAwait(false);
+                await LanProtocolCodec.WriteBinaryFrameAsync(stream, frame, sessionShutdown.Token).ConfigureAwait(false);
+                frameTimer.Stop();
+                var delay = FramePacingPolicy.GetDelay(frameTimer.Elapsed, frame.Length);
+                if (delay > TimeSpan.Zero)
+                    await Task.Delay(delay, sessionShutdown.Token).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            sessionShutdown.Cancel();
+            _remoteInput.ReleaseAll();
+            try
+            {
+                await inputTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    private async Task ProcessRemoteInputAsync(Stream stream, CancellationToken cancellationToken)
     {
         while (!cancellationToken.IsCancellationRequested)
         {
-            var active = _approvals.ActiveSession;
-            if (active is null)
-                return;
-            if (active.State == SessionState.Paused)
+            var payload = await LanProtocolCodec.ReadFrameAsync(stream, cancellationToken).ConfigureAwait(false);
+            var message = JsonSerializer.Deserialize<RemoteInputMessage>(payload);
+            if (message is null || string.IsNullOrWhiteSpace(message.Type))
+                throw new InvalidDataException("Invalid remote input message.");
+
+            switch (message.Type)
             {
-                await Task.Delay(200, cancellationToken).ConfigureAwait(false);
-                continue;
+                case "pointer":
+                    if (message.X is < 0 or > 65535 || message.Y is < 0 or > 65535)
+                        throw new InvalidDataException("Invalid pointer coordinates.");
+                    _remoteInput.MovePointer(message.X.Value, message.Y.Value);
+                    break;
+                case "button":
+                    if (!Enum.TryParse<RemoteMouseButton>(message.Button, true, out var button) || message.Pressed is null)
+                        throw new InvalidDataException("Invalid mouse button message.");
+                    _remoteInput.SetMouseButton(button, message.Pressed.Value);
+                    break;
+                case "scroll":
+                    if (message.Delta is null || message.Delta is < -1200 or > 1200)
+                        throw new InvalidDataException("Invalid scroll message.");
+                    _remoteInput.Scroll(message.Delta.Value);
+                    break;
+                case "key":
+                    if (message.Key is null || message.Pressed is null)
+                        throw new InvalidDataException("Invalid keyboard message.");
+                    _remoteInput.SetKey(message.Key.Value, message.Pressed.Value);
+                    break;
+                default:
+                    throw new InvalidDataException("Unsupported remote input message.");
             }
-            if (_frameProvider is null)
-            {
-                await Task.Delay(500, cancellationToken).ConfigureAwait(false);
-                continue;
-            }
-            var frameTimer = Stopwatch.StartNew();
-            var frame = await _frameProvider(cancellationToken).ConfigureAwait(false);
-            await LanProtocolCodec.WriteBinaryFrameAsync(stream, frame, cancellationToken).ConfigureAwait(false);
-            frameTimer.Stop();
-            var delay = FramePacingPolicy.GetDelay(frameTimer.Elapsed, frame.Length);
-            if (delay > TimeSpan.Zero)
-                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -409,5 +465,6 @@ public sealed class LanHostService : IAsyncDisposable
         string PairingCode);
 
     private sealed record PairResponseMessage(string Status, string Detail);
+    private sealed record RemoteInputMessage(string Type, int? X = null, int? Y = null, string? Button = null, bool? Pressed = null, int? Delta = null, ushort? Key = null);
     private sealed record ApprovalDecision(bool Approved, SessionPermission Permission);
 }
