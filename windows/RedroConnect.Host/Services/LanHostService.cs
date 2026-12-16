@@ -203,11 +203,13 @@ public sealed class LanHostService : IAsyncDisposable
                 _decisions[requestId] = decision;
                 RequestReceived?.Invoke(sessionRequest);
 
+                var approvalGranted = false;
                 try
                 {
                     var selected = await decision.Task.WaitAsync(TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false);
                     if (selected.Approved)
                     {
+                        approvalGranted = true;
                         await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("approved", selected.Permission.ToString()), cancellationToken).ConfigureAwait(false);
                     }
                     else
@@ -223,6 +225,11 @@ public sealed class LanHostService : IAsyncDisposable
                 finally
                 {
                     _decisions.TryRemove(requestId, out _);
+                    if (approvalGranted)
+                    {
+                        _approvals.EndActiveSession();
+                        StatusChanged?.Invoke("Pairing approved. A live desktop session is not active yet.");
+                    }
                 }
             }
         }
