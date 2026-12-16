@@ -131,16 +131,15 @@ public sealed class RemoteInputService
     public bool TypeText(string text)
     {
         EnsureAuthorized();
-        if (text is null || text.Length > 512 || text.Any(character => char.IsControl(character) && character != (char)10 && character != (char)13 && character != (char)9)
-' and not '\\r' and not '\\t'))
+        if (text is null || text.Length > 512 || text.Any(character => char.IsControl(character) && character != (char)10 && character != (char)13 && character != (char)9))
             throw new ArgumentOutOfRangeException(nameof(text));
 
         var inputs = new List<Input>(text.Length * 2);
         foreach (var character in text)
         {
-            if (character is '\\n' or '\\r' or '\\t')
+            if (character == (char)10 || character == (char)13 || character == (char)9)
             {
-                var key = character == '\\t' ? (ushort)0x09 : (ushort)0x0D;
+                var key = character == (char)9 ? (ushort)0x09 : (ushort)0x0D;
                 inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { VirtualKey = key } } });
                 inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { VirtualKey = key, Flags = KeyUp } } });
             }
