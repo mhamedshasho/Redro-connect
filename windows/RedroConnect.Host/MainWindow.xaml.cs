@@ -126,6 +126,7 @@ public partial class MainWindow : WpfWindow
 
     private void DisablePairingCode(string status)
     {
+        _pairingCodeService.Revoke();
         _expiryTimer.Stop();
         _codeExpiresAt = null;
         PairingCodeText.Text = "— — — — — — — —";
