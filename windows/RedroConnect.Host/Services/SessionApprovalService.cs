@@ -71,7 +71,7 @@ public sealed class SessionApprovalService
             if (_activeSession is not null)
                 return SessionApprovalResult.AlreadyActive;
 
-            if (!Enum.IsDefined(permission) || permission > request.RequestedPermission)
+            if (!Enum.IsDefined(permission) || (int)permission > (int)request.RequestedPermission)
                 return SessionApprovalResult.PermissionEscalationDenied;
 
             _pending.Remove(requestId);
