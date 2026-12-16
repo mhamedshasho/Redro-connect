@@ -20,12 +20,16 @@ public partial class MainWindow : WpfWindow
     private readonly PairingCodeService _pairingCodeService = new();
     private readonly DesktopCaptureService _desktopCaptureService = new();
     private readonly SessionApprovalService _sessionApprovalService = new();
+    private readonly LanHostService _lanHostService;
     private readonly DispatcherTimer _expiryTimer = new();
     private DateTimeOffset? _codeExpiresAt;
 
     public MainWindow()
     {
         InitializeComponent();
+        _lanHostService = new LanHostService(_pairingCodeService, _sessionApprovalService);
+        _lanHostService.RequestReceived += _ => Dispatcher.BeginInvoke(RefreshSessionUi);
+        _lanHostService.StatusChanged += status => Dispatcher.BeginInvoke(() => FooterStatus.Text = status);
         _expiryTimer.Interval = TimeSpan.FromSeconds(1);
         _expiryTimer.Tick += UpdateExpiry;
         RefreshSessionUi();
@@ -127,6 +131,7 @@ public partial class MainWindow : WpfWindow
     private void ApproveRequest(Guid requestId, SessionPermission permission)
     {
         var result = _sessionApprovalService.Approve(requestId, permission);
+        _lanHostService.ResolveRequest(requestId, result == SessionApprovalResult.Accepted, permission);
         FooterStatus.Text = result == SessionApprovalResult.Accepted
             ? $"Session approved: {permission}. Transport is not connected."
             : $"Approval failed: {result}.";
@@ -136,6 +141,7 @@ public partial class MainWindow : WpfWindow
     private void RejectRequest(Guid requestId)
     {
         var result = _sessionApprovalService.Reject(requestId);
+        _lanHostService.ResolveRequest(requestId, false, SessionPermission.ViewOnly);
         FooterStatus.Text = result == SessionApprovalResult.Accepted
             ? "Session request rejected."
             : $"Request action failed: {result}.";
@@ -161,8 +167,40 @@ public partial class MainWindow : WpfWindow
         RefreshSessionUi();
     }
 
+    private void StartLan_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _lanHostService.Start();
+            LanEndpointText.Text = $"LAN: {_lanHostService.Endpoint}";
+            CertificateFingerprintText.Text = $"SHA-256: {_lanHostService.CertificateFingerprint}";
+            StartLanButton.IsEnabled = false;
+            StopLanButton.IsEnabled = true;
+            FooterStatus.Text = "LAN listener active. Generate a pairing code to accept a request.";
+        }
+        catch (Exception exception)
+        {
+            WpfMessageBox.Show(this, exception.Message, "LAN hosting unavailable", WpfMessageBoxButton.OK, WpfMessageBoxImage.Warning);
+        }
+    }
+
+    private async void StopLan_Click(object sender, RoutedEventArgs e)
+    {
+        await _lanHostService.StopAsync();
+        LanEndpointText.Text = "LAN hosting stopped";
+        CertificateFingerprintText.Text = string.Empty;
+        StartLanButton.IsEnabled = true;
+        StopLanButton.IsEnabled = false;
+        DisablePairingCode("LAN hosting stopped");
+    }
+
     private void GenerateCode_Click(object sender, RoutedEventArgs e)
     {
+        if (!_lanHostService.IsRunning)
+        {
+            FooterStatus.Text = "Start LAN hosting before generating a pairing code.";
+            return;
+        }
         var code = _pairingCodeService.CreateCode();
         _codeExpiresAt = DateTimeOffset.UtcNow.AddMinutes(2);
         PairingCodeText.Text = string.Join(" ", code.Chunk(4).Select(chunk => new string(chunk)));
@@ -269,9 +307,10 @@ public partial class MainWindow : WpfWindow
         StopCodeButton.IsEnabled = false;
     }
 
-    protected override void OnClosed(EventArgs e)
+    protected override async void OnClosed(EventArgs e)
     {
         _expiryTimer.Stop();
+        await _lanHostService.DisposeAsync();
         base.OnClosed(e);
     }
 }
