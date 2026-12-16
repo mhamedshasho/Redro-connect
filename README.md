@@ -38,7 +38,7 @@ The Android debug APK is approximately 8.4 MB. It is a view-only development bui
 
 The active development branch is `remote-desktop-foundation`.
 
-- [Windows build and artifacts](https://github.com/mhamedshasho/Redro-connect/actions/runs/49769947465)
+- [Windows build and artifacts](https://github.com/mhamedshasho/Redro-connect/actions/runs/49772179795)
 - [Android APK build and artifact](https://github.com/mhamedshasho/Redro-connect/actions/runs/49771159009)
 - [Development status](docs/DEVELOPMENT-STATUS.md)
 - [Architecture](docs/REMOTE-DESKTOP-ARCHITECTURE.md)
