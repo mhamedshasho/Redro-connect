@@ -42,7 +42,7 @@
                     <StackPanel Orientation="Horizontal" Margin="0,20,0,0">
                         <Button x:Name="GenerateCodeButton" Content="Generate pairing code" Padding="17,11" Background="#ED343C" Foreground="White" BorderThickness="0" FontWeight="Bold" Click="GenerateCode_Click"/>
                         <Button x:Name="StopCodeButton" Content="Disable code" Padding="17,11" Margin="10,0,0,0" Background="#292E38" Foreground="#F4F5F7" BorderBrush="#3A414D" Click="DisableCode_Click" IsEnabled="False"/>
-                        <Button Content="Preview this screen" Padding="17,11" Margin="10,0,0,0" Background="#292E38" Foreground="#F4F5F7" BorderBrush="#3A414D" Click="PreviewScreen_Click"/>
+                        <Button x:Name="PreviewScreenButton" Content="Preview this screen" Padding="17,11" Margin="10,0,0,0" Background="#292E38" Foreground="#F4F5F7" BorderBrush="#3A414D" Click="PreviewScreen_Click"/>
                     </StackPanel>
                 </StackPanel>
                 <Border Grid.Column="1" Background="#242832" CornerRadius="16" Padding="22" MinWidth="230" VerticalAlignment="Center">
