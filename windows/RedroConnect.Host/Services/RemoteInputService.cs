@@ -24,6 +24,7 @@ public sealed class RemoteInputService
     private const uint MouseAbsolute = 0x8000;
     private const uint MouseVirtualDesk = 0x4000;
     private const uint KeyUp = 0x0002;
+    private const uint KeyUnicode = 0x0004;
     private readonly Func<bool> _isControlAuthorized;
     private readonly HashSet<ushort> _pressedKeys = new();
     private readonly object _sync = new();
@@ -127,6 +128,31 @@ public sealed class RemoteInputService
         }
     }
 
+    public bool TypeText(string text)
+    {
+        EnsureAuthorized();
+        if (text is null || text.Length > 512 || text.Any(character => char.IsControl(character) && character is not '\\n' and not '\\r' and not '\\t'))
+            throw new ArgumentOutOfRangeException(nameof(text));
+
+        var inputs = new List<Input>(text.Length * 2);
+        foreach (var character in text)
+        {
+            if (character is '\\n' or '\\r' or '\\t')
+            {
+                var key = character == '\\t' ? (ushort)0x09 : (ushort)0x0D;
+                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { VirtualKey = key } } });
+                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { VirtualKey = key, Flags = KeyUp } } });
+            }
+            else
+            {
+                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { ScanCode = character, Flags = KeyUnicode } } });
+                inputs.Add(new Input { Type = InputKeyboard, Data = new InputUnion { Keyboard = new KeyboardInput { ScanCode = character, Flags = KeyUnicode | KeyUp } } });
+            }
+        }
+
+        return inputs.Count == 0 || SendMany(inputs.ToArray());
+    }
+
     public void ReleaseAll()
     {
         lock (_sync)
@@ -153,6 +179,7 @@ public sealed class RemoteInputService
     }
 
     private static bool Send(Input input) => SendInput(1, new[] { input }, Marshal.SizeOf<Input>()) == 1;
+    private static bool SendMany(Input[] inputs) => SendInput((uint)inputs.Length, inputs, Marshal.SizeOf<Input>()) == inputs.Length;
 
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint numberOfInputs, Input[] inputs, int size);
