@@ -379,24 +379,24 @@ public sealed class LanHostService : IAsyncDisposable
             switch (message.Type)
             {
                 case "pointer":
-                    if (message.X is < 0 or > 65535 || message.Y is < 0 or > 65535)
+                    if (message.X is not int x || message.Y is not int y || x is < 0 or > 65535 || y is < 0 or > 65535)
                         throw new InvalidDataException("Invalid pointer coordinates.");
-                    _remoteInput.MovePointer(message.X.Value, message.Y.Value);
+                    _remoteInput.MovePointer(x, y);
                     break;
                 case "button":
-                    if (!Enum.TryParse<RemoteMouseButton>(message.Button, true, out var button) || message.Pressed is null)
+                    if (!Enum.TryParse<RemoteMouseButton>(message.Button, true, out var button) || message.Pressed is not bool pressed)
                         throw new InvalidDataException("Invalid mouse button message.");
-                    _remoteInput.SetMouseButton(button, message.Pressed.Value);
+                    _remoteInput.SetMouseButton(button, pressed);
                     break;
                 case "scroll":
-                    if (message.Delta is null || message.Delta is < -1200 or > 1200)
+                    if (message.Delta is not int delta || delta is < -1200 or > 1200)
                         throw new InvalidDataException("Invalid scroll message.");
-                    _remoteInput.Scroll(message.Delta.Value);
+                    _remoteInput.Scroll(delta);
                     break;
                 case "key":
-                    if (message.Key is null || message.Pressed is null)
+                    if (message.Key is not ushort key || message.Pressed is not bool keyPressed)
                         throw new InvalidDataException("Invalid keyboard message.");
-                    _remoteInput.SetKey(message.Key.Value, message.Pressed.Value);
+                    _remoteInput.SetKey(key, keyPressed);
                     break;
                 default:
                     throw new InvalidDataException("Unsupported remote input message.");
