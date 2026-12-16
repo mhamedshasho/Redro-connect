@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using System.IO;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -70,6 +71,7 @@ public sealed class LanHostService : IAsyncDisposable
 
         _pairingCodes.Revoke();
         _approvals.ClearPendingRequests();
+        _approvals.EndActiveSession();
 
         if (_acceptLoop is not null)
         {
