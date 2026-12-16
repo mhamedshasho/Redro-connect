@@ -131,7 +131,8 @@ public sealed class RemoteInputService
     public bool TypeText(string text)
     {
         EnsureAuthorized();
-        if (text is null || text.Length > 512 || text.Any(character => char.IsControl(character) && character is not '\\n' and not '\\r' and not '\\t'))
+        if (text is null || text.Length > 512 || text.Any(character => char.IsControl(character) && character != (char)10 && character != (char)13 && character != (char)9)
+' and not '\\r' and not '\\t'))
             throw new ArgumentOutOfRangeException(nameof(text));
 
         var inputs = new List<Input>(text.Length * 2);
