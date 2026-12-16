@@ -20,7 +20,10 @@ public sealed class LanHostService : IAsyncDisposable
     private readonly Func<CancellationToken, Task<byte[]>>? _frameProvider;
     private readonly SessionApprovalService _approvals;
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<ApprovalDecision>> _decisions = new();
+    private readonly ConcurrentDictionary<long, TcpClient> _clients = new();
+    private readonly ConcurrentDictionary<long, Task> _connectionTasks = new();
     private readonly SemaphoreSlim _connections = new(8, 8);
+    private long _nextConnectionId;
     private TcpListener? _listener;
     private CancellationTokenSource? _shutdown;
     private X509Certificate2? _certificate;
@@ -104,6 +107,31 @@ public sealed class LanHostService : IAsyncDisposable
             }
         }
 
+        foreach (var client in _clients.Values)
+        {
+            try
+            {
+                client.Dispose();
+            }
+            catch
+            {
+            }
+        }
+
+        var connectionTasks = _connectionTasks.Values.ToArray();
+        if (connectionTasks.Length > 0)
+        {
+            try
+            {
+                await Task.WhenAll(connectionTasks).ConfigureAwait(false);
+            }
+            catch
+            {
+            }
+        }
+
+        _clients.Clear();
+        _connectionTasks.Clear();
         _certificate?.Dispose();
         _certificate = null;
         Endpoint = string.Empty;
@@ -143,20 +171,34 @@ public sealed class LanHostService : IAsyncDisposable
                 break;
             }
 
-            _ = HandleConnectionAsync(client, cancellationToken);
+            var connectionId = Interlocked.Increment(ref _nextConnectionId);
+            _clients[connectionId] = client;
+            var connectionTask = Task.Run(() => HandleConnectionAsync(client, cancellationToken));
+            _connectionTasks[connectionId] = connectionTask;
+            _ = connectionTask.ContinueWith(
+                _ =>
+                {
+                    _clients.TryRemove(connectionId, out _);
+                    _connectionTasks.TryRemove(connectionId, out _);
+                },
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously,
+                TaskScheduler.Default);
         }
     }
 
     private async Task HandleConnectionAsync(TcpClient client, CancellationToken cancellationToken)
     {
-        if (!await _connections.WaitAsync(0, cancellationToken).ConfigureAwait(false))
-        {
-            client.Dispose();
-            return;
-        }
-
+        var connectionSlotAcquired = false;
         try
         {
+            connectionSlotAcquired = await _connections.WaitAsync(0, cancellationToken).ConfigureAwait(false);
+            if (!connectionSlotAcquired)
+            {
+                client.Dispose();
+                return;
+            }
+
             using (client)
             using (var network = client.GetStream())
             using (var tls = new System.Net.Security.SslStream(network, false))
@@ -273,7 +315,8 @@ public sealed class LanHostService : IAsyncDisposable
         }
         finally
         {
-            _connections.Release();
+            if (connectionSlotAcquired)
+                _connections.Release();
         }
     }
 

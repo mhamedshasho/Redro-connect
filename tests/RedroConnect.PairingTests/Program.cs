@@ -246,6 +246,30 @@ await RunAsync("LAN host rejects remote-control requests until input transport e
     Assert(approvals.PendingRequests.Count == 0 && approvals.ActiveSession is null, "remote-control request never reaches approval");
 });
 
+
+await RunAsync("LAN host stop closes connected viewers and clears the active session", async () =>
+{
+    var pairing = new PairingCodeService();
+    var approvals = new SessionApprovalService();
+    var frame = new byte[] { 9, 8, 7, 6 };
+    await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0, _ => Task.FromResult(frame));
+    var requestReceived = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+    host.RequestReceived += _ => requestReceived.TrySetResult(approvals.PendingRequests.Single().Key);
+    host.Start();
+    var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
+    var clientTask = LanPairingClient.ConnectAsync("127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", pairing.CreateCode(), "ViewOnly");
+    var requestId = await requestReceived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+    var approval = approvals.Approve(requestId, SessionPermission.ViewOnly);
+    host.ResolveRequest(requestId, approval == SessionApprovalResult.Accepted, SessionPermission.ViewOnly);
+    await using var connection = await clientTask.WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(connection.Response.Status == "approved", "viewer approved before host shutdown");
+    var firstFrame = await connection.ReadNextFrameAsync().WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(firstFrame.SequenceEqual(frame), "viewer receives frame before shutdown");
+    await host.StopAsync().WaitAsync(TimeSpan.FromSeconds(5));
+    Assert(approvals.ActiveSession is null, "host shutdown clears the active session");
+    Assert(!host.IsRunning, "host listener stopped");
+});
+
 Console.WriteLine($"Passed {passed} Redro Connect tests.");
 
 SessionRequest Request(SessionPermission permission) =>
