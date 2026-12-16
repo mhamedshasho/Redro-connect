@@ -29,7 +29,11 @@ public partial class MainWindow : WpfWindow
         InitializeComponent();
         _lanHostService = new LanHostService(_pairingCodeService, _sessionApprovalService);
         _lanHostService.RequestReceived += _ => Dispatcher.BeginInvoke(new Action(RefreshSessionUi));
-        _lanHostService.StatusChanged += status => Dispatcher.BeginInvoke(new Action(() => FooterStatus.Text = status));
+        _lanHostService.StatusChanged += status => Dispatcher.BeginInvoke(new Action(() =>
+        {
+            FooterStatus.Text = status;
+            RefreshSessionUi();
+        }));
         _expiryTimer.Interval = TimeSpan.FromSeconds(1);
         _expiryTimer.Tick += UpdateExpiry;
         RefreshSessionUi();
