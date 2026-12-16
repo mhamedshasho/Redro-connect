@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>RedroConnect.Viewer.Desktop</AssemblyName>
+    <RootNamespace>RedroConnect.Viewer.Desktop</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../windows/RedroConnect.Host/Services/LanProtocolCodec.cs" Link="LanProtocolCodec.cs" />
+    <Compile Include="../RedroConnect.Viewer/LanPairingClient.cs" Link="LanPairingClient.cs" />
+  </ItemGroup>
+</Project>

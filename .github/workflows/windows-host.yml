@@ -32,6 +32,10 @@ jobs:
         run: dotnet build windows/RedroConnect.Host/RedroConnect.Host.csproj --configuration Release
       - name: Build LAN pairing viewer
         run: dotnet build tools/RedroConnect.Viewer/RedroConnect.Viewer.csproj --configuration Release
+      - name: Build desktop viewer
+        run: dotnet build tools/RedroConnect.Viewer.Desktop/RedroConnect.Viewer.Desktop.csproj --configuration Release
+      - name: Publish desktop viewer
+        run: dotnet publish tools/RedroConnect.Viewer.Desktop/RedroConnect.Viewer.Desktop.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false --output artifacts/RedroConnect-Viewer-win-x64
       - name: Publish LAN pairing viewer
         run: dotnet publish tools/RedroConnect.Viewer/RedroConnect.Viewer.csproj --configuration Release --runtime win-x64 --self-contained false -p:PublishSingleFile=true -p:DebugType=None -p:DebugSymbols=false --output artifacts/RedroConnect-Pairing-Viewer-win-x64
       - name: Publish Windows host
@@ -41,12 +45,19 @@ jobs:
         run: |
           Get-ChildItem artifacts -Recurse -File | Sort-Object Length -Descending | Select-Object FullName, @{Name="SizeMB";Expression={[math]::Round($_.Length / 1MB, 2)}} | Format-Table -AutoSize
           if (-not (Test-Path artifacts/RedroConnect-Host-win-x64/RedroConnect.Host.exe)) { throw "Host executable missing" }
-          if (-not (Test-Path artifacts/RedroConnect-Pairing-Viewer-win-x64/RedroConnect.Viewer.exe)) { throw "Viewer executable missing" }
+          if (-not (Test-Path artifacts/RedroConnect-Pairing-Viewer-win-x64/RedroConnect.Viewer.exe)) { throw "Pairing viewer executable missing" }
+          if (-not (Test-Path artifacts/RedroConnect-Viewer-win-x64/RedroConnect.Viewer.Desktop.exe)) { throw "Desktop viewer executable missing" }
           Set-Content artifacts/README.txt "Framework-dependent single-file builds. Requires .NET 8 Desktop Runtime x64 for Host and .NET 8 Runtime x64 for Pairing Viewer."
       - uses: actions/upload-artifact@v4
         with:
           name: RedroConnect-Host-win-x64
           path: artifacts/RedroConnect-Host-win-x64/
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedroConnect-Viewer-win-x64
+          path: artifacts/RedroConnect-Viewer-win-x64/
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4

@@ -238,7 +238,7 @@ public sealed class LanHostService : IAsyncDisposable
                     if (approvalGranted)
                     {
                         _approvals.EndActiveSession();
-                        StatusChanged?.Invoke("Remote viewer disconnected. Session ended.");
+                        StatusChanged?.Invoke("Remote session ended.");
                     }
                 }
             }
@@ -260,6 +260,10 @@ public sealed class LanHostService : IAsyncDisposable
         }
         catch (InvalidDataException)
         {
+        }
+        catch (Exception exception)
+        {
+            StatusChanged?.Invoke($"Screen streaming stopped: {exception.GetType().Name}");
         }
         finally
         {
