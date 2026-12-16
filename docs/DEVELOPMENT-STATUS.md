@@ -17,6 +17,7 @@
 - Windows x64 self-contained publish workflow.
 - Regression tests for pairing lifecycle and session approval.
 - Shared LAN protocol frame codec with regression tests for round-trip framing, oversized frames, and truncated frames.
+- Cross-platform .NET LAN pairing test viewer that verifies the host certificate SHA-256 fingerprint before sending a pairing request.
 
 ## Current verified boundary
 
@@ -43,7 +44,7 @@ The subsequent protocol-codec extraction and new frame tests are committed on th
 ## Next implementation stages
 
 1. Verify the latest protocol codec tests and Windows build.
-2. Add an independent LAN viewer test client that verifies the host certificate fingerprint before sending a pairing request.
+2. Build and run the independent LAN viewer test client, which verifies the host certificate fingerprint before sending a pairing request.
 3. Exercise accept, reject, invalid code, expired code, duplicate code, timeout, and listener shutdown end to end.
 4. Implement a persistent session channel and view-only screen transport.
 5. Build the Android viewer and connection lifecycle UI.
