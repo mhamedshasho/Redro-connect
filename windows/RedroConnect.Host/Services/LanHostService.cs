@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.IO;
 using System.Collections.Concurrent;
 using System.Net;
@@ -15,7 +14,6 @@ namespace RedroConnect.Host.Services;
 public sealed class LanHostService : IAsyncDisposable
 {
     private const int Port = 47652;
-    private const int MaximumFrameLength = 16 * 1024;
     private readonly PairingCodeService _pairingCodes;
     private readonly SessionApprovalService _approvals;
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<ApprovalDecision>> _decisions = new();
@@ -145,7 +143,7 @@ public sealed class LanHostService : IAsyncDisposable
                     CertificateRevocationCheckMode = X509RevocationMode.NoCheck
                 }, handshakeTimeout.Token).ConfigureAwait(false);
 
-                var payload = await ReadFrameAsync(tls, handshakeTimeout.Token).ConfigureAwait(false);
+                var payload = await LanProtocolCodec.ReadFrameAsync(tls, handshakeTimeout.Token).ConfigureAwait(false);
                 var request = JsonSerializer.Deserialize<PairRequestMessage>(payload);
                 if (request is null ||
                     request.Type != "pair" ||
@@ -157,14 +155,14 @@ public sealed class LanHostService : IAsyncDisposable
                     request.DeviceId.Length > 128 ||
                     string.IsNullOrWhiteSpace(request.PairingCode))
                 {
-                    await WriteFrameAsync(tls, new PairResponseMessage("rejected", "invalid_request"), cancellationToken).ConfigureAwait(false);
+                    await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "invalid_request"), cancellationToken).ConfigureAwait(false);
                     return;
                 }
 
                 var pairingResult = _pairingCodes.TryConsumeCode(request.PairingCode);
                 if (pairingResult != PairingCodeResult.Accepted)
                 {
-                    await WriteFrameAsync(tls, new PairResponseMessage("rejected", "pairing_code_rejected"), cancellationToken).ConfigureAwait(false);
+                    await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "pairing_code_rejected"), cancellationToken).ConfigureAwait(false);
                     return;
                 }
 
@@ -177,7 +175,7 @@ public sealed class LanHostService : IAsyncDisposable
                 var submitResult = _approvals.SubmitRequest(sessionRequest, out var requestId);
                 if (submitResult != SessionApprovalResult.Accepted)
                 {
-                    await WriteFrameAsync(tls, new PairResponseMessage("rejected", "host_busy"), cancellationToken).ConfigureAwait(false);
+                    await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "host_busy"), cancellationToken).ConfigureAwait(false);
                     return;
                 }
 
@@ -190,17 +188,17 @@ public sealed class LanHostService : IAsyncDisposable
                     var selected = await decision.Task.WaitAsync(TimeSpan.FromMinutes(2), cancellationToken).ConfigureAwait(false);
                     if (selected.Approved)
                     {
-                        await WriteFrameAsync(tls, new PairResponseMessage("approved", selected.Permission.ToString()), cancellationToken).ConfigureAwait(false);
+                        await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("approved", selected.Permission.ToString()), cancellationToken).ConfigureAwait(false);
                     }
                     else
                     {
-                        await WriteFrameAsync(tls, new PairResponseMessage("rejected", "host_rejected"), cancellationToken).ConfigureAwait(false);
+                        await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "host_rejected"), cancellationToken).ConfigureAwait(false);
                     }
                 }
                 catch (TimeoutException)
                 {
                     _approvals.Reject(requestId);
-                    await WriteFrameAsync(tls, new PairResponseMessage("rejected", "approval_timeout"), cancellationToken).ConfigureAwait(false);
+                    await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "approval_timeout"), cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -229,41 +227,6 @@ public sealed class LanHostService : IAsyncDisposable
         finally
         {
             _connections.Release();
-        }
-    }
-
-    private static async Task<byte[]> ReadFrameAsync(Stream stream, CancellationToken cancellationToken)
-    {
-        var header = new byte[4];
-        await ReadExactlyAsync(stream, header, cancellationToken).ConfigureAwait(false);
-        var length = BinaryPrimitives.ReadInt32BigEndian(header);
-        if (length is <= 0 or > MaximumFrameLength)
-            throw new InvalidDataException("Invalid protocol frame length.");
-
-        var payload = new byte[length];
-        await ReadExactlyAsync(stream, payload, cancellationToken).ConfigureAwait(false);
-        return payload;
-    }
-
-    private static async Task WriteFrameAsync(Stream stream, PairResponseMessage message, CancellationToken cancellationToken)
-    {
-        var payload = JsonSerializer.SerializeToUtf8Bytes(message);
-        var header = new byte[4];
-        BinaryPrimitives.WriteInt32BigEndian(header, payload.Length);
-        await stream.WriteAsync(header, cancellationToken).ConfigureAwait(false);
-        await stream.WriteAsync(payload, cancellationToken).ConfigureAwait(false);
-        await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
-    }
-
-    private static async Task ReadExactlyAsync(Stream stream, Memory<byte> buffer, CancellationToken cancellationToken)
-    {
-        var offset = 0;
-        while (offset < buffer.Length)
-        {
-            var count = await stream.ReadAsync(buffer[offset..], cancellationToken).ConfigureAwait(false);
-            if (count == 0)
-                throw new EndOfStreamException();
-            offset += count;
         }
     }
 
