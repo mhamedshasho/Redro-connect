@@ -270,6 +270,37 @@ await RunAsync("LAN host stop closes connected viewers and clears the active ses
     Assert(!host.IsRunning, "host listener stopped");
 });
 
+
+Run("frame pacing targets five frames per second for fast small frames", () =>
+{
+    var delay = FramePacingPolicy.GetDelay(TimeSpan.FromMilliseconds(50), 100 * 1024);
+    Assert(delay == TimeSpan.FromMilliseconds(150), "fast frame pacing delay");
+});
+
+Run("frame pacing slows down for larger frames", () =>
+{
+    var delay = FramePacingPolicy.GetDelay(TimeSpan.FromMilliseconds(100), 400 * 1024);
+    Assert(delay == TimeSpan.FromMilliseconds(233), "large frame pacing delay");
+});
+
+Run("frame pacing slows down for expensive capture and send cycles", () =>
+{
+    var delay = FramePacingPolicy.GetDelay(TimeSpan.FromMilliseconds(200), 100 * 1024);
+    Assert(delay == TimeSpan.FromMilliseconds(133), "slow cycle pacing delay");
+});
+
+Run("frame pacing never adds a delay after a slow frame", () =>
+{
+    var delay = FramePacingPolicy.GetDelay(TimeSpan.FromMilliseconds(600), 900 * 1024);
+    Assert(delay == TimeSpan.Zero, "over-budget frame has no extra delay");
+});
+
+Run("frame pacing rejects invalid inputs", () =>
+{
+    AssertThrows<ArgumentOutOfRangeException>(() => FramePacingPolicy.GetDelay(TimeSpan.FromMilliseconds(-1), 10));
+    AssertThrows<ArgumentOutOfRangeException>(() => FramePacingPolicy.GetDelay(TimeSpan.Zero, -1));
+});
+
 Console.WriteLine($"Passed {passed} Redro Connect tests.");
 
 SessionRequest Request(SessionPermission permission) =>
@@ -286,6 +317,20 @@ static void Assert(bool condition, string message)
 {
     if (!condition)
         throw new InvalidOperationException(message);
+}
+
+static void AssertThrows<TException>(Action action) where TException : Exception
+{
+    try
+    {
+        action();
+    }
+    catch (TException)
+    {
+        return;
+    }
+
+    throw new InvalidOperationException($"Expected {typeof(TException).Name}.");
 }
 
 async Task RunAsync(string name, Func<Task> test)

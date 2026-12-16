@@ -53,15 +53,16 @@ After explicit host approval, the TLS connection remains open as the authenticat
 
 - The host captures the Windows virtual desktop.
 - Frames are resized to a maximum of 1280×720 while preserving aspect ratio.
-- Frames are JPEG encoded at quality 55.
-- The current target rate is approximately two frames per second.
+- Frames are JPEG encoded with a quality setting that adjusts between 35 and 70 based on encoded frame size.
+- Frame pacing targets up to five frames per second for fast, small frames and backs off for larger or slower capture/send cycles.
+- The pacing heuristic uses local processing time and encoded frame size; it does not yet measure end-to-end network bandwidth.
 - Each JPEG frame is sent as a bounded binary frame over the existing TLS connection.
 - Windows and Android viewers decode and display the received JPEG frames.
 - Pausing the session suppresses frame delivery. Resuming allows delivery to continue.
 - Ending the session closes the stream. Viewer disconnect also ends the active session.
 - Stopping LAN hosting closes all active client sockets and awaits connection-task cleanup.
 
-The current stream is intended for functional LAN testing. Adaptive quality, adaptive frame rate, remote input, and real-device performance tuning are not implemented.
+The current stream is intended for functional LAN testing. Full bandwidth-aware adaptation, remote input, and real-device performance tuning are not implemented.
 
 ## Security boundary
 

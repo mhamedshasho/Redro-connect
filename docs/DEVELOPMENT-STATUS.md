@@ -14,7 +14,7 @@
 - Bounded length-prefixed JSON frames, connection limit, and handshake timeout.
 - Host approval result returned to the pairing connection.
 - Persistent TLS viewer connection remains open after approval.
-- Host streams resized JPEG desktop frames as bounded binary frames at approximately two frames per second.
+- Host streams resized JPEG desktop frames as bounded binary frames with basic adaptive quality (JPEG 35–70) and frame pacing (up to 5 FPS).
 - Viewer disconnect and host End Session terminate the active session; pause suppresses frame delivery until resumed.
 - Stopping LAN hosting revokes the pairing code, rejects pending connection decisions, clears pending requests, closes all active TCP clients, awaits their connection tasks, and ends the approved session.
 - Windows x64 framework-dependent single-file publish workflow, with runtime prerequisites documented and artifact sizes reported by CI.
@@ -46,7 +46,7 @@ The Windows workflow publishes framework-dependent single-file executables to ke
 ## Next implementation stages
 
 1. Field-test host-to-Windows-viewer and host-to-Android-viewer connections on physical devices over a real LAN.
-2. Add screen quality and frame-rate adaptation for different network conditions.
+2. Improve bandwidth-aware screen quality and frame-rate adaptation using real network measurements.
 3. Implement remote input as a separately granted permission, with a persistent host indicator and immediate pause/revoke controls.
 4. Add optional internet connectivity only after the LAN session lifecycle is stable.
 5. Produce a signed installer and production Android release package.

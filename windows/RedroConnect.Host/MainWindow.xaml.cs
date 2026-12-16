@@ -27,7 +27,7 @@ public partial class MainWindow : WpfWindow
     public MainWindow()
     {
         InitializeComponent();
-        _lanHostService = new LanHostService(_pairingCodeService, _sessionApprovalService, frameProvider: token => Task.Run(() => _desktopCaptureService.CaptureJpegFrame(), token));
+        _lanHostService = new LanHostService(_pairingCodeService, _sessionApprovalService, frameProvider: token => Task.Run(() => _desktopCaptureService.CaptureAdaptiveJpegFrame(), token));
         _lanHostService.RequestReceived += _ => Dispatcher.BeginInvoke(new Action(RefreshSessionUi));
         _lanHostService.StatusChanged += status => Dispatcher.BeginInvoke(new Action(() =>
         {

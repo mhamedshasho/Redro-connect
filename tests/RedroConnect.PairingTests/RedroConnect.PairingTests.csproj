@@ -11,6 +11,7 @@
     <Compile Include="../../windows/RedroConnect.Host/Services/LanHostService.cs" Link="LanHostService.cs" />
     <Compile Include="../../tools/RedroConnect.Viewer/LanPairingClient.cs" Link="LanPairingClient.cs" />
     <Compile Include="../../windows/RedroConnect.Host/Services/SessionApprovalService.cs" Link="SessionApprovalService.cs" />
+    <Compile Include="../../windows/RedroConnect.Host/Services/FramePacingPolicy.cs" Link="FramePacingPolicy.cs" />
     <Compile Include="../../windows/RedroConnect.Host/Models/SessionRequest.cs" Link="SessionRequest.cs" />
   </ItemGroup>
 </Project>

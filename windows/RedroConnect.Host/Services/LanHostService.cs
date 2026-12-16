@@ -1,4 +1,5 @@
 using System.IO;
+using System.Diagnostics;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.NetworkInformation;
@@ -337,9 +338,13 @@ public sealed class LanHostService : IAsyncDisposable
                 await Task.Delay(500, cancellationToken).ConfigureAwait(false);
                 continue;
             }
+            var frameTimer = Stopwatch.StartNew();
             var frame = await _frameProvider(cancellationToken).ConfigureAwait(false);
             await LanProtocolCodec.WriteBinaryFrameAsync(stream, frame, cancellationToken).ConfigureAwait(false);
-            await Task.Delay(500, cancellationToken).ConfigureAwait(false);
+            frameTimer.Stop();
+            var delay = FramePacingPolicy.GetDelay(frameTimer.Elapsed, frame.Length);
+            if (delay > TimeSpan.Zero)
+                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
         }
     }
 

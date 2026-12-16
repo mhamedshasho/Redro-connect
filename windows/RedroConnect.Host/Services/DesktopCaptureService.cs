@@ -7,6 +7,7 @@ namespace RedroConnect.Host.Services;
 
 public sealed class DesktopCaptureService
 {
+    private int _adaptiveJpegQuality = 55;
     public BitmapImage CaptureVirtualDesktop()
     {
         var bounds = System.Windows.Forms.SystemInformation.VirtualScreen;
@@ -27,6 +28,17 @@ public sealed class DesktopCaptureService
         image.EndInit();
         image.Freeze();
         return image;
+    }
+
+    public byte[] CaptureAdaptiveJpegFrame()
+    {
+        var quality = Volatile.Read(ref _adaptiveJpegQuality);
+        var frame = CaptureJpegFrame(1280, 720, quality);
+        if (frame.Length > 450 * 1024)
+            Interlocked.Exchange(ref _adaptiveJpegQuality, Math.Max(35, quality - 5));
+        else if (frame.Length < 150 * 1024)
+            Interlocked.Exchange(ref _adaptiveJpegQuality, Math.Min(70, quality + 2));
+        return frame;
     }
 
     public byte[] CaptureJpegFrame(int maximumWidth = 1280, int maximumHeight = 720, long quality = 55)
