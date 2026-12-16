@@ -4,211 +4,75 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#111318">
-  <meta name="description" content="Redro Connect — private, device-first communication.">
+  <meta name="description" content="Redro Connect — view and control your computer with its approval.">
   <title>Redro Connect</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="brand" href="./" aria-label="Redro Connect home">
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="Redro Connect">
         <span class="brand-mark">R</span>
-        <span>REDRO <b>CONNECT</b></span>
+        <span><b>REDRO</b> CONNECT</span>
       </a>
-      <div class="sidebar-actions">
-        <button class="icon-button active" aria-label="Chats" title="Chats">▤</button>
-        <button class="icon-button" aria-label="Contacts" title="Contacts">♙</button>
-        <button class="icon-button" aria-label="Settings" title="Settings">⚙</button>
-      </div>
-      <div class="sidebar-bottom">
-        <span class="status-dot"></span>
-        <span>Local-first mode</span>
-      </div>
-    </aside>
+      <span class="secure-label"><i></i> HOST APPROVAL REQUIRED</span>
+    </header>
 
-    <main class="main-panel">
-      <header class="topbar">
+    <section class="intro">
+      <p class="eyebrow">REMOTE DESKTOP</p>
+      <h1>Your computer.<br><span>Within reach.</span></h1>
+      <p class="intro-copy">Connect to a Windows computer, view its screen, and request remote control only when the person at that computer approves.</p>
+    </section>
+
+    <section class="connect-card" aria-labelledby="connectTitle">
+      <div class="card-heading">
         <div>
-          <p class="eyebrow">DEVICE-FIRST COMMUNICATION</p>
-          <h1>Your conversations.<br><span>Your devices.</span></h1>
+          <p class="eyebrow">NEW SESSION</p>
+          <h2 id="connectTitle">Connect to a computer</h2>
         </div>
-        <button class="profile-button" id="profileButton" aria-label="Open profile" title="Your profile">?</button>
-      </header>
-
-      <section class="welcome-card">
-        <div class="welcome-copy">
-          <span class="live-label"><i></i> PRIVATE BY DESIGN</span>
-          <h2>Connection starts<br>with people.</h2>
-          <p>Messages are designed to stay on your device. Direct peer connections are the goal.</p>
-          <button class="primary-button" id="newChatButton">＋ Start a conversation</button>
-        </div>
-        <div class="connection-art" aria-hidden="true">
-          <div class="orbit orbit-one"></div>
-          <div class="orbit orbit-two"></div>
-          <div class="device device-main">R</div>
-          <div class="device device-peer">●</div>
-          <span class="connection-line"></span>
-        </div>
-      </section>
-
-      <section class="identity-card" id="identityCard" hidden>
-        <div class="identity-avatar" id="identityAvatar">R</div>
-        <div class="identity-details">
-          <p class="eyebrow">YOUR REDRO IDENTITY</p>
-          <h2 id="identityName">Your profile</h2>
-          <p class="identity-id" id="identityId">REDRO-••••••••••••</p>
-          <span class="identity-note"><i></i> Private key stored on this device</span>
-        </div>
-        <div class="identity-actions">
-          <button class="secondary-button" id="copyIdButton">Copy ID</button>
-          <button class="secondary-button" id="shareIdButton">Share</button>
-        </div>
-      </section>
-
-      <section class="section-heading">
-        <div>
-          <p class="eyebrow">YOUR SPACE</p>
-          <h2>Conversations</h2>
-        </div>
-        <span class="local-badge"><i></i> Stored on this device</span>
-      </section>
-
-      <section class="recent-panel">
-        <div class="capability-heading">
-          <div>
-            <p class="eyebrow">LOCAL MESSAGE HISTORY</p>
-            <h2>Recent conversations</h2>
-          </div>
-          <div class="recent-actions">
-            <button class="text-button" id="refreshRecentConversations" type="button">Refresh ↻</button>
-            <button class="secondary-button" id="exportHistoryButton" type="button">Export history</button>
-          </div>
-        </div>
-        <p class="connection-help">A summary of conversations saved in this browser. Messages are not synchronized between your devices. Export creates a private JSON file on this device; anyone with that file can read its contents.</p>
-        <div class="recent-list" id="recentConversationList">
-          <div class="recent-empty">Loading local conversation history…</div>
-        </div>
-      </section>
-
-      <section class="contacts-panel">
-        <div class="capability-heading">
-          <div>
-            <p class="eyebrow">YOUR PEOPLE</p>
-            <h2>Contacts</h2>
-          </div>
-          <span class="local-badge"><i></i> Saved locally</span>
-        </div>
-        <p class="connection-help">Add someone using their complete REDRO1 contact card. A Redro ID by itself is not enough to verify or connect to a device.</p>
-        <label class="contact-label" for="contactCardInput">Contact card</label>
-        <textarea id="contactCardInput" rows="3" placeholder="Paste a REDRO1: contact card here"></textarea>
-        <button class="primary-button" id="addContactButton">Add contact</button>
-        <p class="form-error" id="contactError" role="alert" hidden></p>
-        <div class="contact-list" id="contactList">
-          <div class="contacts-empty" id="contactsEmpty">No contacts yet. Add a contact card to get started.</div>
-        </div>
-      </section>
-
-      <section class="connection-panel" id="connectionPanel">
-        <div class="capability-heading">
-          <div>
-            <p class="eyebrow">PEER-TO-PEER CONNECTION</p>
-            <h2>Connect without an account server</h2>
-          </div>
-          <span class="connection-status" id="connectionStatus"><i></i> Not connected</span>
-        </div>
-        <p class="connection-help">Choose a saved contact to create a connection invitation, or create one manually. Exchange the one-time codes through a private channel you trust. Messages travel directly between browsers when the network allows it. Redro verifies that the peer controls the private key matching the Redro ID before enabling messages.</p>
-        <div class="connection-actions">
-          <button class="primary-button" id="createOfferButton">Create invitation</button>
-          <button class="secondary-button" id="acceptOfferButton">Join with invitation</button>
-        </div>
-        <div class="signal-step" id="offerStep" hidden>
-          <label for="offerOutput">1. Send this invitation to your contact</label>
-          <textarea id="offerOutput" rows="5" readonly placeholder="Your invitation code will appear here"></textarea>
-          <button class="secondary-button" id="copyOfferButton">Copy invitation</button>
-          <label for="answerInput">2. Paste the reply code from your contact</label>
-          <textarea id="answerInput" rows="5" placeholder="Paste the answer code here"></textarea>
-          <button class="primary-button" id="applyAnswerButton">Connect</button>
-        </div>
-        <div class="signal-step" id="answerStep" hidden>
-          <label for="offerInput">Paste the invitation code you received</label>
-          <textarea id="offerInput" rows="5" placeholder="Paste invitation code here"></textarea>
-          <button class="primary-button" id="makeAnswerButton">Create reply code</button>
-          <label for="answerOutput">Send this reply code back</label>
-          <textarea id="answerOutput" rows="5" readonly placeholder="Your reply code will appear here"></textarea>
-          <button class="secondary-button" id="copyAnswerButton">Copy reply code</button>
-        </div>
-      </section>
-
-      <section class="chat-panel" id="chatPanel" hidden>
-        <div class="chat-heading">
-          <div class="peer-avatar" id="peerAvatar">P</div>
-          <div class="peer-details">
-            <h2 id="peerName">Connected peer</h2>
-            <p id="peerId">Peer-to-peer connection</p>
-          </div>
-          <button class="secondary-button" id="disconnectButton">Disconnect</button>
-        </div>
-        <p class="verification-notice" id="verificationNotice" role="status" hidden>Peer identity verification is pending.</p>
-        <div class="message-list" id="messageList" aria-live="polite">
-          <div class="chat-empty" id="chatEmpty">Your direct conversation starts here.</div>
-        </div>
-        <form class="message-composer" id="messageForm">
-          <textarea id="messageInput" rows="1" maxlength="4000" placeholder="Write a message…" aria-label="Message" required></textarea>
-          <button class="primary-button" type="submit" id="sendMessageButton">Send</button>
-        </form>
-        <p class="chat-local-note">Messages are saved in this browser only. No message-history server is used.</p>
-      </section>
-
-      <section class="capability-panel">
-        <div class="capability-heading">
-          <div>
-            <p class="eyebrow">DEVICE CHECK</p>
-            <h2>Hardware capabilities</h2>
-          </div>
-          <button class="text-button" id="refreshCapabilities">Check again ↻</button>
-        </div>
-        <div class="capability-grid">
-          <div class="capability-item">
-            <span class="capability-icon">▣</span>
-            <span><b>Camera</b><small id="cameraStatus">Checking…</small></span>
-            <span class="capability-indicator" id="cameraIndicator"></span>
-          </div>
-          <div class="capability-item">
-            <span class="capability-icon">♬</span>
-            <span><b>Microphone</b><small id="microphoneStatus">Checking…</small></span>
-            <span class="capability-indicator" id="microphoneIndicator"></span>
-          </div>
-          <div class="capability-item">
-            <span class="capability-icon">⌘</span>
-            <span><b>Secure context</b><small id="secureStatus">Checking…</small></span>
-            <span class="capability-indicator" id="secureIndicator"></span>
-          </div>
-        </div>
-      </section>
-      <footer>REDRO CONNECT <span>•</span> EARLY DEVELOPMENT BUILD</footer>
-    </main>
-  </div>
-
-  <dialog class="identity-dialog" id="identityDialog" aria-labelledby="identityDialogTitle">
-    <form id="identityForm" class="identity-form">
-      <div class="dialog-topline">
-        <span class="brand-mark">R</span>
-        <button class="dialog-close" id="closeIdentityDialog" type="button" aria-label="Close">×</button>
+        <span class="step-number">01</span>
       </div>
-      <p class="eyebrow">YOUR DIGITAL IDENTITY</p>
-      <h2 id="identityDialogTitle">Create your Redro ID</h2>
-      <p class="dialog-description">Your identity is generated on this device. Your private key stays in this browser and is never uploaded.</p>
-      <label for="displayNameInput">Display name</label>
-      <input id="displayNameInput" name="displayName" type="text" maxlength="32" autocomplete="nickname" placeholder="Enter your name" required>
-      <p class="form-error" id="identityError" role="alert" hidden></p>
-      <button class="primary-button dialog-submit" id="identitySaveButton" type="submit">Create my identity</button>
-      <p class="dialog-footnote">Keep this browser data safe. Clearing site data can remove your identity.</p>
-    </form>
-  </dialog>
+      <label for="pairingCode">One-time pairing code</label>
+      <input id="pairingCode" type="text" inputmode="text" autocomplete="one-time-code" maxlength="12" placeholder="Enter code from Windows host">
+      <p class="field-help">Generate this code in the Redro Connect Host app on the computer you want to access.</p>
+      <div class="permission-group">
+        <span class="permission-title">Requested access</span>
+        <label class="permission-option">
+          <input type="radio" name="permission" value="view" checked>
+          <span><b>View screen</b><small>See the computer screen without controlling it.</small></span>
+        </label>
+        <label class="permission-option">
+          <input type="radio" name="permission" value="control">
+          <span><b>Remote control</b><small>Request permission to use mouse and keyboard.</small></span>
+        </label>
+      </div>
+      <button class="primary-button" id="connectButton" type="button">Continue</button>
+      <p class="notice" id="connectionNotice" role="status" aria-live="polite">Connection service is not available in this preview. No connection will be attempted.</p>
+    </section>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <section class="screen-card" aria-label="Remote screen preview">
+      <div class="screen-topbar">
+        <span><i></i> REMOTE SCREEN</span>
+        <span class="screen-state" id="screenState">NOT CONNECTED</span>
+      </div>
+      <div class="screen-placeholder">
+        <div class="monitor-icon"><span></span></div>
+        <h2>Your remote screen will appear here</h2>
+        <p>After pairing, the host must approve the session before screen sharing begins.</p>
+      </div>
+      <div class="screen-footer">
+        <span>Encrypted transport planned</span>
+        <span>Session approval required</span>
+      </div>
+    </section>
+
+    <footer>
+      <span>REDRO CONNECT</span>
+      <span>Remote desktop • Preview build</span>
+    </footer>
+  </main>
   <script src="./app.js" defer></script>
 </body>
 </html>
