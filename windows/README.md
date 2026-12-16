@@ -45,3 +45,6 @@ The LAN transport currently handles authenticated TLS pairing and host approval 
 - Installer or unattended access.
 
 No session is silently accepted. The host can stop LAN hosting and revoke the active pairing code at any time.
+
+
+The shared length-prefixed frame codec is covered by regression tests for valid round trips, oversized frames, and truncated frames. These tests run with the Windows host build workflow.
