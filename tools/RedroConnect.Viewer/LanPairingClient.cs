@@ -48,7 +48,7 @@ public static class LanPairingClient
 
         await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
         {
-            TargetHost = "Redro Connect Host",
+            TargetHost = "redro-connect.local",
             EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
             CertificateRevocationCheckMode = X509RevocationMode.NoCheck
         }, cancellationToken).ConfigureAwait(false);
