@@ -187,6 +187,12 @@ public sealed class LanHostService : IAsyncDisposable
                     return;
                 }
 
+                if (permission != SessionPermission.ViewOnly)
+                {
+                    await LanProtocolCodec.WriteFrameAsync(tls, new PairResponseMessage("rejected", "remote_control_not_supported"), cancellationToken).ConfigureAwait(false);
+                    return;
+                }
+
                 var pairingResult = _pairingCodes.TryConsumeCode(request.PairingCode);
                 if (pairingResult != PairingCodeResult.Accepted)
                 {

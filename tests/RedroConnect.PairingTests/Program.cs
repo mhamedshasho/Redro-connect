@@ -232,6 +232,20 @@ await RunAsync("LAN host rejects an invalid pairing code", async () =>
     Assert(response.Status == "rejected" && response.Detail == "pairing_code_rejected", "invalid code response");
 });
 
+
+await RunAsync("LAN host rejects remote-control requests until input transport exists", async () =>
+{
+    var pairing = new PairingCodeService();
+    var approvals = new SessionApprovalService();
+    await using var host = new LanHostService(pairing, approvals, IPAddress.Loopback, 0);
+    host.Start();
+    var port = int.Parse(host.Endpoint[(host.Endpoint.LastIndexOf(':') + 1)..]);
+    var response = await LanPairingClient.PairAsync(
+        "127.0.0.1", port, host.CertificateFingerprint, "Integration Viewer", pairing.CreateCode(), "RemoteControl");
+    Assert(response.Status == "rejected" && response.Detail == "remote_control_not_supported", "unsupported remote-control request response");
+    Assert(approvals.PendingRequests.Count == 0 && approvals.ActiveSession is null, "remote-control request never reaches approval");
+});
+
 Console.WriteLine($"Passed {passed} Redro Connect tests.");
 
 SessionRequest Request(SessionPermission permission) =>

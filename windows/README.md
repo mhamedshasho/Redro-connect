@@ -18,7 +18,7 @@ dotnet run
 - Cryptographically random, short-lived, single-use pairing codes.
 - Pairing-code expiry, revocation, and five-attempt limit.
 - Explicit host approval for every incoming request.
-- Separate view-only and remote-control permission decisions.
+- Host can downgrade a request to view-only; remote-control requests are rejected until the input transport exists.
 - TLS-protected LAN listener on the selected active IPv4 LAN interface.
 - Persistent per-user self-signed host certificate and displayed SHA-256 fingerprint.
 - Bounded protocol frames, limited concurrent connections, and a 15-second handshake timeout.

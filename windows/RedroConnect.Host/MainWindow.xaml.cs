@@ -81,15 +81,7 @@ public partial class MainWindow : WpfWindow
                 Margin = new Thickness(0, 5, 0, 9)
             });
             var actions = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
-            if (request.RequestedPermission == SessionPermission.ViewOnly)
-            {
-                actions.Children.Add(CreateRequestButton("Allow view", () => ApproveRequest(item.Key, SessionPermission.ViewOnly)));
-            }
-            else
-            {
-                actions.Children.Add(CreateRequestButton("Allow view", () => ApproveRequest(item.Key, SessionPermission.ViewOnly)));
-                actions.Children.Add(CreateRequestButton("Allow control", () => ApproveRequest(item.Key, SessionPermission.RemoteControl)));
-            }
+            actions.Children.Add(CreateRequestButton("Allow view", () => ApproveRequest(item.Key, SessionPermission.ViewOnly)));
             actions.Children.Add(CreateRequestButton("Reject", () => RejectRequest(item.Key), true));
             content.Children.Add(actions);
             card.Child = content;

@@ -35,19 +35,7 @@ if (string.IsNullOrWhiteSpace(pairingCode) || pairingCode.Length > 32)
     return 2;
 }
 
-Console.Write("Permission (view/control): ");
-var permissionInput = Console.ReadLine()?.Trim();
-var permission = permissionInput?.Equals("control", StringComparison.OrdinalIgnoreCase) == true
-    ? "RemoteControl"
-    : permissionInput?.Equals("view", StringComparison.OrdinalIgnoreCase) == true
-        ? "ViewOnly"
-        : null;
-
-if (permission is null)
-{
-    Console.Error.WriteLine("Permission must be view or control.");
-    return 2;
-}
+var permission = "ViewOnly";
 
 using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
 

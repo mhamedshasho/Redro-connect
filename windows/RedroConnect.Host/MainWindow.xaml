@@ -75,7 +75,7 @@
                     <Border Background="#242832" CornerRadius="12" Padding="14" Margin="0,22,0,0">
                         <StackPanel>
                             <TextBlock Text="APPROVAL IS ALWAYS REQUIRED" FontSize="10" FontWeight="Bold" Foreground="#ED777C"/>
-                            <TextBlock Text="No unattended access is enabled. You can end or revoke a session from this host." FontSize="11" Foreground="#AEB4C0" TextWrapping="Wrap" Margin="0,7,0,0"/>
+                            <TextBlock Text="This build supports view-only streaming. Remote input is not available yet. You can end or revoke a session from this host." FontSize="11" Foreground="#AEB4C0" TextWrapping="Wrap" Margin="0,7,0,0"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
