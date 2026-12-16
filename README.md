@@ -22,6 +22,7 @@ Implemented:
 - Native .NET 8 WPF Windows host shell.
 - Cryptographically generated, short-lived pairing preview codes.
 - Manual code revocation and automatic expiry.
+- User-triggered local desktop preview using Windows screen capture APIs; captured frames remain local and are not transmitted.
 - Redro Connect mobile-friendly web client shell.
 - Separate view-only and remote-control request selection.
 - Explicit disclosure that the signaling service is not available in this preview.
