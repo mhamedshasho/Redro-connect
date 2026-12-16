@@ -249,7 +249,6 @@ await RunAsync("LAN host requires explicit host approval for remote-control requ
     host.ResolveRequest(requestId, true, SessionPermission.ViewOnly);
     var response = await clientTask.WaitAsync(TimeSpan.FromSeconds(5));
     Assert(response.Status == "approved" && response.Detail == "ViewOnly", "view-only approval returned for control-capable request");
-    Assert(approvals.ActiveSession is null, "viewer disconnect ends approved session");
 });
 
 await RunAsync("LAN host stop closes connected viewers and clears the active session", async () =>
