@@ -4,10 +4,17 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using RedroConnect.Host.Services;
+using WpfBrushes = System.Windows.Media.Brushes;
+using WpfColor = System.Windows.Media.Color;
+using WpfImage = System.Windows.Controls.Image;
+using WpfMessageBox = System.Windows.MessageBox;
+using WpfMessageBoxButton = System.Windows.MessageBoxButton;
+using WpfMessageBoxImage = System.Windows.MessageBoxImage;
+using WpfWindow = System.Windows.Window;
 
 namespace RedroConnect.Host;
 
-public partial class MainWindow : Window
+public partial class MainWindow : WpfWindow
 {
     private readonly PairingCodeService _pairingCodeService = new();
     private readonly DesktopCaptureService _desktopCaptureService = new();
@@ -43,7 +50,7 @@ public partial class MainWindow : Window
         try
         {
             var capturedScreen = _desktopCaptureService.CaptureVirtualDesktop();
-            var previewImage = new Image
+            var previewImage = new WpfImage
             {
                 Source = capturedScreen,
                 Stretch = Stretch.Uniform,
@@ -55,7 +62,7 @@ public partial class MainWindow : Window
             var privacyNotice = new TextBlock
             {
                 Text = "LOCAL SCREEN PREVIEW — THIS IMAGE IS NOT TRANSMITTED",
-                Foreground = new SolidColorBrush(Color.FromRgb(237, 52, 60)),
+                Foreground = new SolidColorBrush(WpfColor.FromRgb(237, 52, 60)),
                 FontWeight = FontWeights.Bold,
                 FontSize = 11,
                 Margin = new Thickness(0, 0, 0, 14)
@@ -69,7 +76,7 @@ public partial class MainWindow : Window
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto
             });
 
-            var previewWindow = new Window
+            var previewWindow = new WpfWindow
             {
                 Title = "Redro Connect — Local Screen Preview",
                 Width = 1100,
@@ -79,19 +86,19 @@ public partial class MainWindow : Window
                 WindowStartupLocation = WindowStartupLocation.CenterOwner,
                 Owner = this,
                 Background = new SolidColorBrush(Color.FromRgb(17, 19, 24)),
-                Foreground = Brushes.White,
+                Foreground = WpfBrushes.White,
                 Content = previewContent
             };
             previewWindow.ShowDialog();
         }
         catch (Exception exception)
         {
-            MessageBox.Show(
+            WpfMessageBox.Show(
                 this,
                 exception.Message,
                 "Screen preview unavailable",
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+                WpfMessageBoxButton.OK,
+                WpfMessageBoxImage.Warning);
         }
     }
 
