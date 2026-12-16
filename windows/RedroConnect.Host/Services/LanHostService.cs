@@ -176,10 +176,10 @@ public sealed class LanHostService : IAsyncDisposable
             var connectionTask = Task.Run(() => HandleConnectionAsync(client, cancellationToken));
             _connectionTasks[connectionId] = connectionTask;
             _ = connectionTask.ContinueWith(
-                _ =>
+                completedTask =>
                 {
-                    _clients.TryRemove(connectionId, out _);
-                    _connectionTasks.TryRemove(connectionId, out _);
+                    _clients.TryRemove(connectionId, out var removedClient);
+                    _connectionTasks.TryRemove(connectionId, out var removedTask);
                 },
                 CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously,
