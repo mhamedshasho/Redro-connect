@@ -22,3 +22,7 @@ connectButton.addEventListener("click", () => {
   connectionNotice.textContent = "Your " + requestName + " request is ready, but the signaling service is not implemented yet. No data was sent and no computer was accessed.";
   connectionNotice.classList.add("error");
 });
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+}
