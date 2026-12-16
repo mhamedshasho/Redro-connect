@@ -21,6 +21,7 @@
 - Regression tests for pairing lifecycle and session approval.
 - Shared LAN protocol frame codec with regression tests for round-trip framing, oversized frames, and truncated frames.
 - Cross-platform .NET LAN pairing test viewer that verifies the host certificate SHA-256 fingerprint before sending a pairing request.
+- Native Windows WPF viewer with host details, certificate fingerprint verification, explicit view-only pairing, and live JPEG frame display.
 
 ## Current verified boundary
 
@@ -36,14 +37,14 @@ The subsequent protocol-codec extraction and new frame tests are committed on th
 
 ## Compact Windows build
 
-The Windows workflow publishes framework-dependent single-file executables to keep the application EXEs small. The host requires the .NET 8 Desktop Runtime (x64); the pairing viewer requires the .NET 8 Runtime (x64). The workflow reports exact file sizes for each artifact. These are not self-contained executables, so the required runtime must be installed on the target PC.
+The Windows workflow publishes framework-dependent single-file executables to keep the application EXEs small. The host and graphical Windows viewer require the .NET 8 Desktop Runtime (x64); the command-line pairing viewer requires the .NET 8 Runtime (x64). The workflow reports exact file sizes for each artifact. These are not self-contained executables, so the required runtime must be installed on the target PC.
 
 ## Not implemented
 
 - Android native viewer.
 - Windows viewer client.
-- Graphical Windows viewer UI.
 - Android viewer application and UI.
+- Remote mouse, keyboard, touch, and scroll input.
 - Remote pointer, keyboard, touch, or scroll input.
 - Internet signaling, STUN, or TURN.
 - Installer and signed release package.

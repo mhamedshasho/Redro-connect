@@ -4,7 +4,7 @@ A native .NET 8 WPF host for the Redro Connect remote desktop project.
 
 ## Build
 
-Open this folder on Windows with the .NET 8 SDK. The published compact Host executable requires the .NET 8 Desktop Runtime (x64); the pairing viewer requires the .NET 8 Runtime (x64):
+Open this folder on Windows with the .NET 8 SDK. The published compact Host and graphical Viewer executables require the .NET 8 Desktop Runtime (x64); the command-line pairing utility requires the .NET 8 Runtime (x64):
 
 ```powershell
 dotnet restore
@@ -33,7 +33,7 @@ dotnet run
 5. The host displays the incoming request and requires an explicit decision.
 6. The TLS connection returns the host's approval or rejection.
 
-After explicit host approval, the TLS connection remains open and the host streams resized JPEG desktop frames. The viewer library receives bounded binary frame payloads. Remote input is not implemented.
+After explicit host approval, the TLS connection remains open and the host streams resized JPEG desktop frames. The graphical Windows viewer displays those frames. The command-line pairing utility is retained for diagnostics. Remote input is not implemented.
 
 ## Not implemented
 
