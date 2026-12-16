@@ -1,10 +1,7 @@
-using System.Net.Security;
+using System.IO;
 using System.Net.Sockets;
 using System.Security.Authentication;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
-using System.Text.Json;
-using RedroConnect.Host.Services;
+using RedroConnect.Viewer;
 
 if (args.Length < 2)
 {
@@ -13,12 +10,12 @@ if (args.Length < 2)
 }
 
 var host = args[0];
-var fingerprint = NormalizeFingerprint(args[1]);
+var fingerprint = args[1];
 var port = args.Length > 2 && int.TryParse(args[2], out var suppliedPort) ? suppliedPort : 47652;
 
-if (fingerprint.Length != 64 || !fingerprint.All(Uri.IsHexDigit) || port is < 1 or > 65535)
+if (port is < 1 or > 65535)
 {
-    Console.Error.WriteLine("Invalid certificate fingerprint or port.");
+    Console.Error.WriteLine("Invalid port.");
     return 2;
 }
 
@@ -52,50 +49,21 @@ if (permission is null)
     return 2;
 }
 
-var expectedFingerprint = Convert.FromHexString(fingerprint);
 using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-using var client = new TcpClient();
 
 try
 {
-    await client.ConnectAsync(host, port, cancellation.Token);
-    await using var network = client.GetStream();
-    using var tls = new SslStream(network, false, (_, certificate, _, _) =>
-    {
-        if (certificate is null)
-            return false;
-
-        var actual = SHA256.HashData(certificate.GetRawCertData());
-        return CryptographicOperations.FixedTimeEquals(actual, expectedFingerprint);
-    });
-
-    await tls.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
-    {
-        TargetHost = "redro-connect.local",
-        EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
-        CertificateRevocationCheckMode = X509RevocationMode.NoCheck
-    }, cancellation.Token);
-
-    await LanProtocolCodec.WriteFrameAsync(tls, new PairRequest(
-        "pair",
-        1,
+    var response = await LanPairingClient.PairAsync(
+        host,
+        port,
+        fingerprint,
         deviceName,
-        Guid.NewGuid().ToString("N"),
+        pairingCode,
         permission,
-        pairingCode), cancellation.Token);
-
-    var payload = await LanProtocolCodec.ReadFrameAsync(tls, cancellation.Token);
-    var response = JsonSerializer.Deserialize<PairResponse>(payload);
-
-    if (response is null)
-    {
-        Console.Error.WriteLine("The host returned an invalid response.");
-        return 1;
-    }
+        cancellation.Token);
 
     Console.WriteLine($"Host response: {response.Status}");
     Console.WriteLine($"Details: {response.Detail}");
-
     return response.Status == "approved" ? 0 : 1;
 }
 catch (AuthenticationException)
@@ -118,16 +86,8 @@ catch (IOException exception)
     Console.Error.WriteLine($"The host connection ended unexpectedly: {exception.Message}");
     return 1;
 }
-
-static string NormalizeFingerprint(string value) =>
-    new string(value.Where(Uri.IsHexDigit).ToArray()).ToUpperInvariant();
-
-sealed record PairRequest(
-    string Type,
-    int ProtocolVersion,
-    string DeviceName,
-    string DeviceId,
-    string RequestedPermission,
-    string PairingCode);
-
-sealed record PairResponse(string Status, string Detail);
+catch (ArgumentException exception)
+{
+    Console.Error.WriteLine(exception.Message);
+    return 2;
+}
