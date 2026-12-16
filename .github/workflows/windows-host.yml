@@ -7,6 +7,8 @@ on:
       - remote-desktop-foundation
     paths:
       - "windows/**"
+      - "tests/**"
+      - "tools/**"
       - ".github/workflows/windows-host.yml"
 
 concurrency:
@@ -28,6 +30,8 @@ jobs:
         run: dotnet run --project tests/RedroConnect.PairingTests/RedroConnect.PairingTests.csproj --configuration Release
       - name: Build Windows host
         run: dotnet build windows/RedroConnect.Host/RedroConnect.Host.csproj --configuration Release
+      - name: Build LAN pairing viewer
+        run: dotnet build tools/RedroConnect.Viewer/RedroConnect.Viewer.csproj --configuration Release
       - name: Publish Windows host
         run: dotnet publish windows/RedroConnect.Host/RedroConnect.Host.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true --output artifacts/RedroConnect-Host-win-x64
       - uses: actions/upload-artifact@v4
