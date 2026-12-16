@@ -1,0 +1,43 @@
+name: Android Viewer Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - remote-desktop-foundation
+    paths:
+      - "android/**"
+      - "settings.gradle.kts"
+      - "build.gradle.kts"
+      - "gradle.properties"
+      - ".github/workflows/android-viewer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Install Android SDK platform
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        run: gradle --no-daemon :app:assembleDebug
+        working-directory: android/RedroConnect.Viewer
+      - name: Report APK size
+        run: du -h android/RedroConnect.Viewer/app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RedroConnect-Android-Viewer-debug
+          path: android/RedroConnect.Viewer/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
