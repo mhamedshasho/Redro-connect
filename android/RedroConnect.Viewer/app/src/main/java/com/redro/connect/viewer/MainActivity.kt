@@ -8,6 +8,9 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -93,6 +97,7 @@ private fun ViewerScreen() {
     var frame by remember { mutableStateOf<ImageBitmap?>(null) }
     var activeSocket by remember { mutableStateOf<SSLSocket?>(null) }
     var connectionJob by remember { mutableStateOf<Job?>(null) }
+    var inputSender by remember { mutableStateOf<((JSONObject) -> Unit)?>(null) }
     val scope = rememberCoroutineScope()
     val busy = connectionJob?.isActive == true
 
@@ -149,6 +154,7 @@ private fun ViewerScreen() {
                                     deviceName.trim(),
                                     onSocket = { activeSocket = it },
                                     onStatus = { status = it },
+                                    onInputSender = { inputSender = it },
                                     onFrame = { bitmap, bytes ->
                                         frame = bitmap
                                         frameInfo = "${bitmap.width} × ${bitmap.height} • ${bytes / 1024.0} KB"
@@ -159,6 +165,7 @@ private fun ViewerScreen() {
                             } catch (exception: Exception) {
                                 finalStatus = "Connection ended: ${exception.message ?: exception.javaClass.simpleName}"
                             } finally {
+                                inputSender = null
                                 activeSocket?.close()
                                 activeSocket = null
                                 connectionJob = null
@@ -175,7 +182,29 @@ private fun ViewerScreen() {
         }
 
         Surface(color = Panel, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth().height(360.dp)) {
-            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(8.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxSize().padding(8.dp).pointerInput(inputSender, frame) {
+                    val areaWidth = size.width.coerceAtLeast(1)
+                    val areaHeight = size.height.coerceAtLeast(1)
+                    awaitEachGesture {
+                        val down = awaitFirstDown()
+                        fun sendPointer(position: Offset) {
+                            val x = (position.x / areaWidth * 65535f).toInt().coerceIn(0, 65535)
+                            val y = (position.y / areaHeight * 65535f).toInt().coerceIn(0, 65535)
+                            inputSender?.invoke(JSONObject().put("Type", "pointer").put("X", x).put("Y", y))
+                        }
+                        sendPointer(down.position)
+                        inputSender?.invoke(JSONObject().put("Type", "button").put("Button", "Left").put("Pressed", true))
+                        do {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull() ?: break
+                            sendPointer(change.position)
+                        } while (event.changes.any { it.pressed })
+                        inputSender?.invoke(JSONObject().put("Type", "button").put("Button", "Left").put("Pressed", false))
+                    }
+                }
+            ) {
                 val currentFrame = frame
                 if (currentFrame != null) {
                     Image(currentFrame, contentDescription = "Remote desktop screen", modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -199,6 +228,7 @@ private suspend fun runPinnedViewerSession(
     deviceName: String,
     onSocket: (SSLSocket) -> Unit,
     onStatus: (String) -> Unit,
+    onInputSender: ((JSONObject) -> Unit) -> Unit,
     onFrame: (ImageBitmap, Int) -> Unit
 ) = withContext(Dispatchers.IO) {
     val expectedFingerprint = fingerprint.filter { it.isLetterOrDigit() }.uppercase()
@@ -238,12 +268,13 @@ private suspend fun runPinnedViewerSession(
         }
 
         val output = DataOutputStream(socket.outputStream)
+        val outputLock = Any()
         val request = JSONObject()
             .put("Type", "pair")
             .put("ProtocolVersion", 1)
             .put("DeviceName", deviceName.take(80))
             .put("DeviceId", java.util.UUID.randomUUID().toString().replace("-", ""))
-            .put("RequestedPermission", "ViewOnly")
+            .put("RequestedPermission", "RemoteControl")
             .put("PairingCode", pairingCode.take(32))
             .toString()
             .toByteArray(Charsets.UTF_8)
@@ -267,7 +298,17 @@ private suspend fun runPinnedViewerSession(
             throw IOException("Host rejected the request: $responseDetail")
 
         withContext(Dispatchers.Main) {
-            onStatus("Connected securely. Receiving the live screen.")
+            onStatus("Connected securely. Touch control is active only if the host approved it.")
+            onInputSender { message ->
+                val bytes = message.toString().toByteArray(Charsets.UTF_8)
+                if (bytes.size in 1..16384) {
+                    synchronized(outputLock) {
+                        output.writeInt(bytes.size)
+                        output.write(bytes)
+                        output.flush()
+                    }
+                }
+            }
         }
 
         while (currentCoroutineContext().isActive) {
