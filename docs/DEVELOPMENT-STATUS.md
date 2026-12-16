@@ -2,38 +2,51 @@
 
 ## Implemented on `remote-desktop-foundation`
 
-- Repositioned the project as a standalone remote-desktop product.
-- Added a Windows .NET 8 WPF host shell.
-- Added cryptographically random, short-lived local pairing-code generation.
-- Added explicit local screen capture initiated by the host user.
-- Added a preview window that labels the image as local-only and not transmitted.
-- Added a browser-based client shell with separate view-only and remote-control request choices.
-- Added a Windows x64 self-contained publish workflow.
+- Standalone remote-desktop product direction; separate from Redro Forge.
+- Windows .NET 8 WPF host with dark/red interface.
+- Cryptographically random, short-lived, single-use pairing codes with expiry, revocation, normalization, and attempt limits.
+- Local screen preview initiated explicitly by the host; preview is not transmitted.
+- Local session approval state machine with separate view-only and remote-control permissions.
+- One active approved session at a time, with pause, resume, end, and reject operations.
+- Explicitly started LAN listener bound to an active IPv4 LAN address.
+- TLS 1.2/1.3 server transport with a persistent per-user certificate and displayed SHA-256 certificate fingerprint.
+- Pairing code submitted only inside the TLS connection.
+- Bounded length-prefixed JSON frames, connection limit, and handshake timeout.
+- Host approval result returned to the pairing connection.
+- Stopping LAN hosting revokes the pairing code, rejects pending connection decisions, clears pending requests, and ends the approved session.
+- Windows x64 self-contained publish workflow.
+- Regression tests for pairing lifecycle and session approval.
+- Shared LAN protocol frame codec with regression tests for round-trip framing, oversized frames, and truncated frames.
 
-## Not implemented yet
+## Current verified boundary
 
-- Pairing-code exchange between devices.
-- Signaling server or peer discovery.
-- Authenticated session establishment.
-- Live screen encoding and transport.
-- Android native client.
+The LAN transport currently implements the initial encrypted pairing and host-approval exchange. It does not establish a persistent desktop session. The approval response is not a screen stream.
+
+The latest completed build for the LAN transport before protocol-codec test additions passed:
+- Pairing/session tests.
+- Windows Host build.
+- Self-contained publish.
+- Artifact upload.
+
+The subsequent protocol-codec extraction and new frame tests are committed on this branch and require their own CI run before being treated as verified.
+
+## Not implemented
+
+- Android native viewer.
+- Windows viewer client.
+- Persistent authenticated viewer session after pairing.
+- Live desktop capture encoding and screen streaming.
 - Remote pointer, keyboard, touch, or scroll input.
-- Installer or signed release package.
+- Internet signaling, STUN, or TURN.
+- Installer and signed release package.
 
-The pairing code currently exists only inside the Windows host process. The web client does not send it anywhere. The local screen preview is not a remote-streaming feature.
+## Next implementation stages
 
-## Required order for the next implementation stages
+1. Verify the latest protocol codec tests and Windows build.
+2. Add an independent LAN viewer test client that verifies the host certificate fingerprint before sending a pairing request.
+3. Exercise accept, reject, invalid code, expired code, duplicate code, timeout, and listener shutdown end to end.
+4. Implement a persistent session channel and view-only screen transport.
+5. Build the Android viewer and connection lifecycle UI.
+6. Add remote input only as a separate permission, with a persistent host indicator and immediate pause/revoke controls.
 
-1. Define and test a single-use pairing handshake with expiry, rate limits, and host identity verification.
-2. Add a session request channel that carries device identity and requested permission only.
-3. Display the incoming request on the Windows host and require an explicit approval decision.
-4. Establish authenticated, encrypted view-only transport.
-5. Add Android viewing and connection lifecycle controls.
-6. Add interactive input only as a separate permission, with a persistent host indicator and immediate pause/revoke controls.
-
-Do not expose a network listener or claim remote connectivity until the handshake, authentication, and session approval path are implemented and tested.
-
-
-## Build fix
-
-- Qualified the WPF button type in the session approval UI to avoid the Windows Forms/WPF `Button` name collision.
+No unattended access, stealth access, shell execution, file transfer, or process control is part of this scope.
