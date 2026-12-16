@@ -7,6 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../windows/RedroConnect.Host/Services/PairingCodeService.cs" Link="PairingCodeService.cs" />
+    <Compile Include="../../windows/RedroConnect.Host/Services/LanProtocolCodec.cs" Link="LanProtocolCodec.cs" />
     <Compile Include="../../windows/RedroConnect.Host/Services/SessionApprovalService.cs" Link="SessionApprovalService.cs" />
     <Compile Include="../../windows/RedroConnect.Host/Models/SessionRequest.cs" Link="SessionRequest.cs" />
   </ItemGroup>
